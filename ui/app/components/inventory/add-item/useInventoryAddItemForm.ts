@@ -6,6 +6,7 @@ import { useInventoryStockTablePreferenceStore } from '~/stores/inventory/Invent
 import {
   getInventoryMaterialQueryKey,
   INVENTORY_MATERIALS_QUERY_KEY,
+  INVENTORY_ORDERS_QUERY_KEY,
   INVENTORY_STOCK_PAGES_QUERY_KEY,
   INVENTORY_STOCKS_QUERY_KEY,
   type CreateInventoryStockPayload,
@@ -14,17 +15,20 @@ import {
 import { formatDecimal, parseDecimal, parseInteger } from '~/components/inventory/add-item/inventoryAddItemForm.utils'
 import { parsePositiveIntegerList } from './inventorySectorSelection.utils'
 import { useInventoryAddItemFormState } from '~/components/inventory/add-item/useInventoryAddItemFormState'
+import { useInventoryAddItemInitialOrder } from '~/components/inventory/add-item/useInventoryAddItemInitialOrder'
 import { getErrorMessage } from '~/utils/errors'
 
 type UseInventoryAddItemFormParams = {
   open: ComputedRef<boolean>
+  // Order to select and prefill from as soon as the window opens, e.g. `59`. `null` = none.
+  initialOrderId: ComputedRef<number | null>
   onSaved: () => void
 }
 
 /**
  * Manages add-item modal form state, dependent lookup data, validation, and stock creation submit.
  */
-export const useInventoryAddItemForm = ({ open, onSaved }: UseInventoryAddItemFormParams) => {
+export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseInventoryAddItemFormParams) => {
   const toast = useToast()
   const queryClient = useQueryClient()
   const inventoryMaterialStore = useInventoryMaterialStore()
@@ -342,6 +346,10 @@ export const useInventoryAddItemForm = ({ open, onSaved }: UseInventoryAddItemFo
       const createdStock = await inventoryStockStore.createStock(payload)
       await queryClient.invalidateQueries({ queryKey: INVENTORY_STOCKS_QUERY_KEY })
       await queryClient.invalidateQueries({ queryKey: INVENTORY_STOCK_PAGES_QUERY_KEY })
+      // The order lists its linked stock items, so it has to be loaded again to show the new one.
+      if (payload.source_order_id) {
+        await queryClient.invalidateQueries({ queryKey: INVENTORY_ORDERS_QUERY_KEY })
+      }
 
       toast.add({
         title: 'Item added',
@@ -372,90 +380,96 @@ export const useInventoryAddItemForm = ({ open, onSaved }: UseInventoryAddItemFo
     formState.value.reagentSafetyDataSheet = file
   }
 
+  /**
+   * Fills the form from the selected order: material, stock unit, quantity converted
+   * to the stock unit, and notes. Remembers the order so the saved item is linked to it.
+   */
+  const applyOrderPrefill = async (): Promise<void> => {
+    const order = selectedOrder.value
+    if (!order) {
+      toast.add({
+        title: 'Select a valid order first',
+        color: 'warning',
+        duration: 2500,
+      })
+      return
+    }
+
+    formState.value.materialId = String(order.material.id)
+    formState.value.stockUnitId = ''
+
+    await nextTick()
+
+    const materialRefetch = await selectedMaterialQuery.refetch()
+    const materialDetail = materialRefetch.data ?? selectedMaterialQuery.data.value
+
+    if (!materialDetail || materialDetail.id !== order.material.id) {
+      toast.add({
+        title: 'Failed to load material units for selected order',
+        color: 'error',
+        duration: 3500,
+      })
+      return
+    }
+
+    const stockUnits = (materialDetail.units ?? []).filter((unit) => unit.is_stock_unit)
+    if (stockUnits.length === 0) {
+      toast.add({
+        title: 'Selected material has no stock unit',
+        color: 'warning',
+        duration: 3500,
+      })
+      return
+    }
+
+    const stockUnit = stockUnits[0]
+    formState.value.stockUnitId = String(stockUnit.id)
+
+    const orderAmount = parseDecimal(order.amount)
+    const orderBaseUnitsPerUnit = parseDecimal(order.order_unit.base_units_per_unit)
+    const stockBaseUnitsPerUnit = parseDecimal(stockUnit.base_units_per_unit)
+
+    const canConvertQuantity =
+      orderAmount !== null &&
+      orderBaseUnitsPerUnit !== null &&
+      stockBaseUnitsPerUnit !== null &&
+      orderBaseUnitsPerUnit > 0 &&
+      stockBaseUnitsPerUnit > 0
+
+    if (!canConvertQuantity) {
+      formState.value.quantity = ''
+      toast.add({
+        title: 'Could not convert order amount to stock unit',
+        color: 'warning',
+        duration: 3500,
+      })
+    } else {
+      const quantityInBaseUnits = orderAmount * orderBaseUnitsPerUnit
+      const quantityInStockUnits = quantityInBaseUnits / stockBaseUnitsPerUnit
+      formState.value.quantity = formatDecimal(quantityInStockUnits)
+    }
+
+    if (formState.value.notes.trim() === '') {
+      const orderNotes = order.notes?.trim() || ''
+      formState.value.notes = orderNotes === '' ? `Order #${order.id}` : `Order #${order.id}: ${orderNotes}`
+    }
+
+    appliedSourceOrderId.value = order.id
+    appliedSourceMaterialId.value = order.material.id
+
+    toast.add({
+      title: 'Form prefilled from order',
+      color: 'success',
+      duration: 2500,
+    })
+  }
+
   const requestOrderPrefill = (): void => {
     if (isOrderPrefillDisabled.value || isSubmitting.value) {
       return
     }
 
-    void (async (): Promise<void> => {
-      const order = selectedOrder.value
-      if (!order) {
-        toast.add({
-          title: 'Select a valid order first',
-          color: 'warning',
-          duration: 2500,
-        })
-        return
-      }
-
-      formState.value.materialId = String(order.material.id)
-      formState.value.stockUnitId = ''
-
-      await nextTick()
-
-      const materialRefetch = await selectedMaterialQuery.refetch()
-      const materialDetail = materialRefetch.data ?? selectedMaterialQuery.data.value
-
-      if (!materialDetail || materialDetail.id !== order.material.id) {
-        toast.add({
-          title: 'Failed to load material units for selected order',
-          color: 'error',
-          duration: 3500,
-        })
-        return
-      }
-
-      const stockUnits = (materialDetail.units ?? []).filter((unit) => unit.is_stock_unit)
-      if (stockUnits.length === 0) {
-        toast.add({
-          title: 'Selected material has no stock unit',
-          color: 'warning',
-          duration: 3500,
-        })
-        return
-      }
-
-      const stockUnit = stockUnits[0]
-      formState.value.stockUnitId = String(stockUnit.id)
-
-      const orderAmount = parseDecimal(order.amount)
-      const orderBaseUnitsPerUnit = parseDecimal(order.order_unit.base_units_per_unit)
-      const stockBaseUnitsPerUnit = parseDecimal(stockUnit.base_units_per_unit)
-
-      const canConvertQuantity =
-        orderAmount !== null &&
-        orderBaseUnitsPerUnit !== null &&
-        stockBaseUnitsPerUnit !== null &&
-        orderBaseUnitsPerUnit > 0 &&
-        stockBaseUnitsPerUnit > 0
-
-      if (!canConvertQuantity) {
-        formState.value.quantity = ''
-        toast.add({
-          title: 'Could not convert order amount to stock unit',
-          color: 'warning',
-          duration: 3500,
-        })
-      } else {
-        const quantityInBaseUnits = orderAmount * orderBaseUnitsPerUnit
-        const quantityInStockUnits = quantityInBaseUnits / stockBaseUnitsPerUnit
-        formState.value.quantity = formatDecimal(quantityInStockUnits)
-      }
-
-      if (formState.value.notes.trim() === '') {
-        const orderNotes = order.notes?.trim() || ''
-        formState.value.notes = orderNotes === '' ? `Order #${order.id}` : `Order #${order.id}: ${orderNotes}`
-      }
-
-      appliedSourceOrderId.value = order.id
-      appliedSourceMaterialId.value = order.material.id
-
-      toast.add({
-        title: 'Form prefilled from order',
-        color: 'success',
-        duration: 2500,
-      })
-    })()
+    void applyOrderPrefill()
   }
 
   watch(open, (isOpen) => {
@@ -487,6 +501,16 @@ export const useInventoryAddItemForm = ({ open, onSaved }: UseInventoryAddItemFo
       }
     },
   )
+
+  // Set up last on purpose: it has to run after the watchers above that empty the form on opening.
+  useInventoryAddItemInitialOrder({
+    open,
+    initialOrderId,
+    formState,
+    selectedOrderId,
+    ordersQuery,
+    applyOrderPrefill,
+  })
 
   return {
     formState,

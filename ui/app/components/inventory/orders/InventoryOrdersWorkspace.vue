@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
+import InventoryAddItemModal from '~/components/inventory/add-item/InventoryAddItemModal.vue'
 import InventoryOrderCreateModal from '~/components/inventory/orders/InventoryOrderCreateModal.vue'
+import InventoryOrdersSearchInput from '~/components/inventory/orders/InventoryOrdersSearchInput.vue'
 import InventoryOrdersTable from '~/components/inventory/orders/InventoryOrdersTable.vue'
 import { useInventoryOrdersQuery } from '~/composables/inventory/useInventoryOrderQuery'
 import { useProjectsQuery } from '~/composables/useProjectsQuery'
@@ -13,6 +15,7 @@ import {
 } from '~/types/inventory'
 import { formatDateTime } from '~/utils/dateTime'
 import { getErrorMessage } from '~/utils/errors'
+import { filterInventoryOrders } from '~/utils/inventoryOrderSearch'
 
 type Props = {
   initialOrderId?: number | null
@@ -32,6 +35,8 @@ const ordersQuery = useInventoryOrdersQuery()
 const projectsQuery = useProjectsQuery()
 
 const isCreateOrderModalOpen = ref(false)
+// "Check in item": the add-item window, opened for the order shown in the details panel.
+const isCheckInModalOpen = ref(false)
 const selectedOrderId = ref<number | null>(null)
 const selectedOrderStatus = ref('')
 const selectedProjectId = ref('')
@@ -44,6 +49,18 @@ const orderStatusOptions = [
 ]
 
 const orders = computed<InventoryOrderListItem[]>(() => ordersQuery.data.value ?? [])
+
+const orderSearchText = ref('')
+
+// Only the table shows the search result. The details panel keeps reading from `orders`,
+// so an open order stays open even when the search no longer lists it.
+const ordersMatchingSearch = computed<InventoryOrderListItem[]>(() => {
+  return filterInventoryOrders(orders.value, orderSearchText.value)
+})
+
+const hasNoSearchMatches = computed<boolean>(() => {
+  return orderSearchText.value.trim() !== '' && ordersMatchingSearch.value.length === 0
+})
 
 const selectedOrder = computed<InventoryOrderListItem | null>(() => {
   if (!selectedOrderId.value) return null
@@ -229,16 +246,16 @@ watch(
   },
 )
 
-watch(
-  () => selectedOrderId.value,
-  (orderId) => {
-    if (!orderId) return
-    const hasMatch = orders.value.some((order) => order.id === orderId)
-    if (!hasMatch) {
-      setSelectedOrderId(null)
-    }
-  },
-)
+// Drops a selected order that does not exist (e.g. a wrong `?order=` in the address).
+// It waits for the order list: while the list is still loading it is empty,
+// and every order would look like it does not exist.
+watch([() => selectedOrderId.value, () => ordersQuery.isSuccess.value], ([orderId, areOrdersLoaded]) => {
+  if (!orderId || !areOrdersLoaded) return
+  const hasMatch = orders.value.some((order) => order.id === orderId)
+  if (!hasMatch) {
+    setSelectedOrderId(null)
+  }
+})
 
 watch(
   () => props.initialOrderId,
@@ -276,12 +293,18 @@ watch(
         <p v-else-if="ordersErrorMessage" class="text-sm text-red-600">
           {{ ordersErrorMessage }}
         </p>
-        <InventoryOrdersTable
-          v-else
-          :orders="orders"
-          :selected-order-id="selectedOrderId"
-          @select-order="openOrderDetails"
-        />
+        <div v-else class="space-y-3">
+          <InventoryOrdersSearchInput v-model="orderSearchText" />
+          <p v-if="hasNoSearchMatches" class="px-3 py-10 text-center text-sm text-slate-500">
+            {{ t('inventory.orders.search.no_matches', { searchText: orderSearchText.trim() }) }}
+          </p>
+          <InventoryOrdersTable
+            v-else
+            :orders="ordersMatchingSearch"
+            :selected-order-id="selectedOrderId"
+            @select-order="openOrderDetails"
+          />
+        </div>
       </UCard>
 
       <aside
@@ -297,14 +320,23 @@ watch(
             <p class="text-xs text-slate-600">Order #{{ selectedOrder.id }}</p>
           </div>
 
-          <UButton
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            icon="i-heroicons-x-mark"
-            label="Close"
-            @click="closeOrderDetails"
-          />
+          <div class="flex shrink-0 items-center gap-2">
+            <UButton
+              size="xs"
+              color="primary"
+              icon="i-heroicons-arrow-down-on-square"
+              :label="t('inventory.orders.details.check_in_item')"
+              @click="isCheckInModalOpen = true"
+            />
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-heroicons-x-mark"
+              label="Close"
+              @click="closeOrderDetails"
+            />
+          </div>
         </header>
 
         <div class="space-y-4 overflow-y-auto px-5 py-4">
@@ -473,6 +505,12 @@ watch(
       :open="isCreateOrderModalOpen"
       @update:open="isCreateOrderModalOpen = $event"
       @submit="registerOrder"
+    />
+
+    <InventoryAddItemModal
+      :open="isCheckInModalOpen"
+      :initial-order-id="selectedOrder?.id ?? null"
+      @update:open="isCheckInModalOpen = $event"
     />
   </section>
 </template>
