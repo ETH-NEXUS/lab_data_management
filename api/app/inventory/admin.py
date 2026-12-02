@@ -425,8 +425,8 @@ class MaterialUnitAdmin(admin.ModelAdmin):
 
 @admin.register(Room)
 class RoomAdmin(admin.ModelAdmin):
-    list_display = ("name", "sector_count", "stock_entry_count")
-    search_fields = ("name",)
+    list_display = ("name", "description", "sector_count", "stock_entry_count")
+    search_fields = ("name", "description")
     inlines = (SectorInline,)
     list_per_page = 50
 

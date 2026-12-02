@@ -30,6 +30,13 @@ class Room(models.Model):
         unique=True,
         help_text="Room name, e.g. C75, C41, C21.",
     )
+    # Kept separate from `name` so "C75" stays a short code for search, sorting and CSV import.
+    description = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Optional readable room title, e.g. Consumable Storage.",
+    )
 
     class Meta:
         ordering = ["name"]

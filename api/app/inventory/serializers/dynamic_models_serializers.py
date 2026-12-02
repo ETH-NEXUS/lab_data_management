@@ -19,6 +19,7 @@ from inventory.dynamic_models import (
 )
 from inventory.history_models import InventoryChangeRecord
 from inventory.static_models import MaterialMaster, MaterialUnit
+from inventory.serializers.room_labels import build_room_label
 from inventory.serializers.shared_serializers import UserSummarySerializer
 from inventory.serializers.static_models_serializers import (
     MaterialMasterListSerializer,
@@ -54,10 +55,10 @@ class RoomSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Room
-        fields = ("id", "name", "label")
+        fields = ("id", "name", "description", "label")
 
     def get_label(self, obj):
-        return obj.name
+        return build_room_label(obj)
 
 
 class SectorSerializer(serializers.ModelSerializer):
@@ -172,27 +173,32 @@ def build_inventory_stock_location_label(obj):
     - `'C75 / 3.1'`
     - `'C75 / 3.1, 3.2'`
     - `'C41 / 1.1; C75 / 3.1'`
+    - `'C75 (Consumable Storage) / 3.1, 3.2'` when the room has a description
     """
     sectors = get_inventory_stock_sectors(obj)
 
     if len(sectors) == 0:
         return None
 
+    # Grouping stays on the unique room name, so the room (and its description)
+    # is written once per group even when the stock sits in several of its sectors.
     grouped_sector_names = {}
+    room_label_by_name = {}
 
     for sector in sectors:
         room_name = sector.room.name
         if room_name not in grouped_sector_names:
             grouped_sector_names[room_name] = []
+            room_label_by_name[room_name] = build_room_label(sector.room)
         grouped_sector_names[room_name].append(sector.name)
 
-    room_labels = []
+    location_parts = []
 
     for room_name in sorted(grouped_sector_names.keys(), key=lambda value: value.lower()):
         sector_names = grouped_sector_names[room_name]
-        room_labels.append(f"{room_name} / {', '.join(sector_names)}")
+        location_parts.append(f"{room_label_by_name[room_name]} / {', '.join(sector_names)}")
 
-    return "; ".join(room_labels)
+    return "; ".join(location_parts)
 
 
 class InventoryStockListSerializer(serializers.ModelSerializer):
