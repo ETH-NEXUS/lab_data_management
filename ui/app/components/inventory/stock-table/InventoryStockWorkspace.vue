@@ -239,9 +239,22 @@ watch(
         />
       </UCard>
 
+      <!-- Below xl the panel slides over the page, so this dimmed backdrop closes it on click. -->
+      <div
+        v-if="hasSelectedStock"
+        class="fixed inset-0 z-[85] bg-slate-900/30 xl:hidden"
+        aria-hidden="true"
+        @click="closeStockDetails"
+      />
+
+      <!--
+        From xl up: the panel sits beside the table and stays sticky while the table scrolls.
+        Below xl: there is no room beside the table, so the panel is fixed to the right edge of the window.
+        z-[90] keeps it above the navigation drawer (z-[75]) and its open button (z-[80]).
+      -->
       <InventoryStockDetailsPanel
         v-if="hasSelectedStock"
-        class="min-w-0"
+        class="min-w-0 max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-[90] max-xl:max-w-xl max-xl:rounded-none xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)]"
         :open="hasSelectedStock"
         :stock="selectedStock"
         @close="closeStockDetails"

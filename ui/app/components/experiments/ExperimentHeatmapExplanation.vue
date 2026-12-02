@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import HeatmapScaleNote from '~/components/plates/HeatmapScaleNote.vue'
 import PlateStatsExplanation from '~/components/plates/PlateStatsExplanation.vue'
+import PlateStatsSource from '~/components/plates/PlateStatsSource.vue'
 import { usePlateViewStore } from '~/stores/plateView'
 import type { Plate } from '~/types/lab'
 import type { HeatmapRange } from '~/utils/heatmapScale'
@@ -98,10 +99,13 @@ const missingPlates = computed(() => props.plates.length - platesWithLabel.value
       <HeatmapScaleNote :range="props.range" />
     </template>
 
-    <PlateStatsExplanation
-      v-if="plateViewStore.selectedPosControl && plateViewStore.selectedNegControl"
-      :positive="plateViewStore.selectedPosControl"
-      :negative="plateViewStore.selectedNegControl"
-    />
+    <template v-if="plateViewStore.selectedPosControl && plateViewStore.selectedNegControl">
+      <PlateStatsExplanation
+        :positive="plateViewStore.selectedPosControl"
+        :negative="plateViewStore.selectedNegControl"
+      />
+      <!-- Which data the z' and SSMD under each plate are of, and where the normalized ones are -->
+      <PlateStatsSource v-if="platesWithLabel[0]" :plate="platesWithLabel[0]" :label="label" page="experiment" />
+    </template>
   </div>
 </template>

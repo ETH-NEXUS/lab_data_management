@@ -9,6 +9,8 @@ type Props = {
   inventoryStatusLabel: string
   inventoryStatusColor: 'error' | 'warning' | 'success'
   storageTemperatureLabel: string | null
+  // Example: '/media/inventory/safety_data_sheets/ethanol.pdf', or null when no file was uploaded.
+  safetyDataSheetUrl: string | null
   fields: OperationalField[]
 }
 
@@ -27,6 +29,15 @@ const { t } = useI18n()
       <UBadge v-if="props.storageTemperatureLabel" color="info" variant="solid">
         {{ t('inventory.stock_drawer.badges.storage_temperature', { value: props.storageTemperatureLabel }) }}
       </UBadge>
+      <a
+        v-if="props.safetyDataSheetUrl"
+        :href="props.safetyDataSheetUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm text-blue-700 hover:text-blue-800 hover:underline"
+      >
+        {{ t('inventory.stock_drawer.actions.safety_data_sheet') }}
+      </a>
     </div>
 
     <div class="grid gap-2 sm:grid-cols-2">
