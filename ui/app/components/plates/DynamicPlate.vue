@@ -7,6 +7,7 @@ import HeatmapScaleSelect from '~/components/plates/HeatmapScaleSelect.vue'
 import PlateCalculationsSection from '~/components/plates/PlateCalculationsSection.vue'
 import PlateStats from '~/components/plates/PlateStats.vue'
 import PlateStatsExplanation from '~/components/plates/PlateStatsExplanation.vue'
+import PlateStatsSource from '~/components/plates/PlateStatsSource.vue'
 import PlateTable from '~/components/plates/PlateTable.vue'
 import { usePlateViewStore } from '~/stores/plateView'
 import type { Plate, WellInfo } from '~/types/lab'
@@ -147,6 +148,12 @@ const onWellSelected = (wellInfo: WellInfo): void => {
 
     <template v-if="!isMinimalView && ssmd !== null && zPrime !== null">
       <PlateStats :ssmd="ssmd" :z-prime="zPrime" />
+      <PlateStatsSource
+        v-if="plateViewStore.selectedMeasurement"
+        :plate="props.plate"
+        :label="plateViewStore.selectedMeasurement"
+        page="plate"
+      />
       <PlateStatsExplanation
         v-if="plateViewStore.selectedPosControl && plateViewStore.selectedNegControl"
         :positive="plateViewStore.selectedPosControl"
