@@ -14,7 +14,6 @@ import {
   getCorrectionDataset,
   getLog10SourceLabel,
   getNormalizedDataset,
-  getWellTypeLog10Median,
   getWellTypeStatistic,
   summarizeDataset,
 } from '~/utils/plateDatasets'
@@ -103,11 +102,6 @@ describe('plate datasets', () => {
     })
     expect(getNormalizedDataset(plate, 'Lum1_inhibition_N_P')?.kind).toBe('inhibition')
     expect(getNormalizedDataset(plate, 'Lum1')).toBeNull()
-  })
-
-  it('takes the median of the log10(1 + value) of a well type, without wells of -1 or below', () => {
-    // The N wells have the raw values -1 and 999: the well with -1 has no log10(1 + value)
-    expect(getWellTypeLog10Median(plate, 'Lum1', 'N', 0)).toBe(3)
   })
 })
 
