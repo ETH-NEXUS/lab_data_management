@@ -25,6 +25,7 @@ from ..serializers.dynamic_models_serializers import (
     InventoryStockListSerializer,
     InventoryStockTablePreferenceSerializer,
 )
+from ..stock_ordering import order_with_empty_values_last
 from ..stock_queryset import apply_inventory_stock_list_filters, build_inventory_stock_base_queryset
 from .shared import get_current_date_safe
 
@@ -207,7 +208,11 @@ class InventoryStockViewSet(viewsets.ModelViewSet):
     def archived(self, request):
         queryset = self._get_filtered_stock_queryset(include_archived=True).filter(is_archived=True)
         if not request.query_params.get("ordering"):
-            queryset = queryset.order_by("-archived_at", "-id")
+            # Last archived first; stocks without an archive date go to the end.
+            queryset = queryset.order_by(
+                order_with_empty_values_last("archived_at", is_descending=True),
+                "-id",
+            )
         page = self.paginate_queryset(queryset)
 
         if page is not None:
