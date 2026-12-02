@@ -97,6 +97,7 @@ const tableColumns = computed(() => {
     :pagination-state="props.paginationState"
     :total-row-count="props.totalRowCount"
     manual-pagination
+    manual-global-filter
     :sorting-state="props.sortingState"
     :global-filter-state="props.globalFilterState"
     :column-filters-state="props.columnFiltersState"

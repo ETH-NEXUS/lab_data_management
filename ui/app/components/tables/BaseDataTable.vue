@@ -8,6 +8,7 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/vue-table'
+import { useDebounceFn } from '@vueuse/core'
 import {
   formatCellValue,
   type TableRow,
@@ -37,6 +38,9 @@ type BaseDataTableProps = {
   manualPagination?: boolean
   manualSorting?: boolean
   manualFiltering?: boolean
+  // When true, the search text is only reported to the parent (which searches on the server)
+  // and the table does not filter its own rows by it.
+  manualGlobalFilter?: boolean
   enableColumnFilters?: boolean
   sortingState?: SortingState
   globalFilterState?: string
@@ -57,6 +61,7 @@ const props = withDefaults(defineProps<BaseDataTableProps>(), {
   manualPagination: false,
   manualSorting: false,
   manualFiltering: false,
+  manualGlobalFilter: false,
   enableColumnFilters: true,
   sortingState: () => [],
   globalFilterState: '',
@@ -76,6 +81,23 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+// A server search runs one request per reported value, so the parent is told only after
+// the user pauses typing, not on every key press.
+const GLOBAL_FILTER_TYPING_DELAY_MS = 300
+const emitGlobalFilterChangeAfterTyping = useDebounceFn((value: string) => {
+  emit('globalFilterChange', value)
+}, GLOBAL_FILTER_TYPING_DELAY_MS)
+
+const reportGlobalFilterChange = (value: string): void => {
+  if (props.manualGlobalFilter) {
+    emitGlobalFilterChangeAfterTyping(value)
+    return
+  }
+
+  emit('globalFilterChange', value)
+}
+
 const {
   globalFilter,
   filterSearch,
@@ -91,7 +113,7 @@ const {
 } = useBaseDataTableState(props, {
   onPaginationChange: (pagination) => emit('paginationChange', pagination),
   onSortingChange: (sorting) => emit('sortingChange', sorting),
-  onGlobalFilterChange: (value) => emit('globalFilterChange', value),
+  onGlobalFilterChange: reportGlobalFilterChange,
   onColumnFiltersChange: (filters) => emit('columnFiltersChange', filters),
   onColumnOrderChange: (columnOrder) => emit('columnOrderChange', columnOrder),
   onColumnVisibilityChange: (columnVisibility) => emit('columnVisibilityChange', columnVisibility),
@@ -126,7 +148,7 @@ const getRowCellClass = (row: TableRow): string[] => {
       :global-filter-placeholder="props.globalFilterPlaceholder || t('table.general.search_placeholder')"
       :enable-pagination="props.enablePagination"
       :total-rows-count="totalRowsCount"
-      @update:global-filter="(value) => (globalFilter = value)"
+      @update:global-filter="(value) => table.setGlobalFilter(value)"
       @clear-all="clearAllFilters"
     />
 

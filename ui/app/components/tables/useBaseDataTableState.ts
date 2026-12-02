@@ -31,6 +31,7 @@ export type BaseDataTableStateProps = {
   manualPagination?: boolean
   manualSorting?: boolean
   manualFiltering?: boolean
+  manualGlobalFilter?: boolean
   sortingState: SortingState
   globalFilterState: string
   columnFiltersState: ColumnFiltersState
@@ -127,7 +128,15 @@ export const useBaseDataTableState = (
     manualPagination: props.manualPagination ?? false,
     manualSorting: props.manualSorting ?? false,
     manualFiltering: props.manualFiltering ?? false,
-    rowCount: props.totalRowCount,
+    // With a manual global filter the parent searches on the server, so the table must not
+    // filter the returned rows again by the same text (the server also matches hidden fields).
+    // Column filters keep working on the loaded rows.
+    enableGlobalFilter: !(props.manualGlobalFilter ?? false),
+    // A getter, so the page count follows the server total while the table stays mounted
+    // (e.g. a search that narrows 293 rows to 80).
+    get rowCount() {
+      return props.totalRowCount
+    },
     onSortingChange: (updater) => {
       sorting.value = applyUpdater(updater, sorting.value)
       emitters.onSortingChange(sorting.value)

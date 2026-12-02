@@ -65,6 +65,13 @@ const stocks = computed<InventoryStockListItem[]>(() => {
   return stocksQuery.data.value?.results ?? []
 })
 
+// The search box lives inside the table. While a search text is set the table must stay on
+// screen, even when it is loading or has no rows: otherwise the box would disappear and the
+// user could neither keep typing nor clear the search.
+const hasSearchText = computed<boolean>(() => {
+  return stockTablePreferenceStore.globalFilterState.trim() !== ''
+})
+
 const totalRowCount = computed<number>(() => {
   return stocksQuery.data.value?.count ?? 0
 })
@@ -253,13 +260,13 @@ watch(
           </div>
         </template>
 
-        <p v-if="stocksQuery.isPending.value" class="text-sm text-slate-600">
+        <p v-if="stocksQuery.isPending.value && !hasSearchText" class="text-sm text-slate-600">
           {{ t('inventory.stock_workspace.loading') }}
         </p>
         <p v-else-if="stocksErrorMessage" class="text-sm text-red-600">
           {{ stocksErrorMessage }}
         </p>
-        <p v-else-if="stocks.length === 0" class="text-sm text-slate-600">
+        <p v-else-if="stocks.length === 0 && !hasSearchText" class="text-sm text-slate-600">
           {{ t('inventory.stock_workspace.empty') }}
         </p>
         <InventoryStockTable
