@@ -889,6 +889,13 @@
           "notes": "Notes"
         },
         "empty": "No orders found."
+      },
+      "details": {
+        "check_in_item": "Check in item"
+      },
+      "search": {
+        "placeholder": "Search product, order number, notes, project, person",
+        "no_matches": "No orders match \"{searchText}\"."
       }
     },
     "usages": {

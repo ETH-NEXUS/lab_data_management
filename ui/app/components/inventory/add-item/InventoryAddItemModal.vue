@@ -5,6 +5,8 @@ import { useInventoryAddItemForm } from './useInventoryAddItemForm'
 
 type Props = {
   open: boolean
+  // Set when the window is opened for one order ("Check in item"): that order is selected and prefilled.
+  initialOrderId?: number | null
 }
 
 const props = defineProps<Props>()
@@ -19,6 +21,7 @@ const closeModal = (): void => {
 }
 
 const openRef = computed<boolean>(() => props.open)
+const initialOrderIdRef = computed<number | null>(() => props.initialOrderId ?? null)
 
 const {
   formState,
@@ -53,6 +56,7 @@ const {
   submitForm,
 } = useInventoryAddItemForm({
   open: openRef,
+  initialOrderId: initialOrderIdRef,
   onSaved: closeModal,
 })
 
