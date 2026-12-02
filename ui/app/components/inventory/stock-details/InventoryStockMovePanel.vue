@@ -80,7 +80,8 @@ const selectedSectorIdsModel = computed<string[]>({
               :disabled="props.isSavingMove || props.isLookupsLoading || props.selectedRoomId === ''"
               class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span>{{ sector.label || sector.name }}</span>
+            <!-- Only the sector name: `sector.label` repeats the room that is already chosen above. -->
+            <span>{{ sector.name }}</span>
           </label>
         </div>
         <p class="text-xs text-slate-500">

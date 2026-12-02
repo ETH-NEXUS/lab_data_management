@@ -90,7 +90,7 @@ const {
 <template>
   <aside
     v-if="props.open && props.stock"
-    class="flex h-full min-h-[36rem] w-full flex-col overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_16px_44px_rgba(15,23,42,0.12)]"
+    class="flex w-full flex-col overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_16px_44px_rgba(15,23,42,0.12)]"
   >
     <InventoryStockDetailsHeader
       :stock-id="props.stock.id"
@@ -98,13 +98,15 @@ const {
       @close="emit('close')"
     />
 
-    <div class="space-y-5 overflow-y-auto px-5 py-4">
+    <!-- min-h-0 lets this block shrink and scroll inside the height-limited panel. -->
+    <div class="min-h-0 space-y-5 overflow-y-auto px-5 py-4">
       <InventoryStockQuickActionsSection :open="props.open" :stock="props.stock" @close="emit('close')" />
 
       <InventoryStockOperationalSection
         :inventory-status-label="inventoryStatusLabel"
         :inventory-status-color="inventoryStatusColor"
         :storage-temperature-label="storageTemperatureLabel"
+        :safety-data-sheet-url="props.stock.material.safety_data_sheet"
         :fields="operationalFields"
       />
 

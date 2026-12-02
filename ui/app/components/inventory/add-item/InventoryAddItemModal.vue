@@ -305,7 +305,7 @@ const onSafetyDataSheetChange = (event: Event): void => {
                 </div>
 
                 <div class="space-y-1">
-                  <label class="block text-sm font-medium text-slate-700">Default cost</label>
+                  <label class="block text-sm font-medium text-slate-700">List Price</label>
                   <input
                     v-model="formState.additionalDefaultCost"
                     type="text"
