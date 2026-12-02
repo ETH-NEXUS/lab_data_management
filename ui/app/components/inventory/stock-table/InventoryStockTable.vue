@@ -8,6 +8,7 @@ import type {
   VisibilityState,
 } from '@tanstack/vue-table'
 import BaseDataTable from '~/components/tables/BaseDataTable.vue'
+import { createInventoryStockArchivedAtColumn } from './inventory-stock-table.archived-column'
 import { createInventoryStockTableColumns } from './inventory-stock-table.columns'
 import type { InventoryStockListItem } from '~/types/inventory'
 
@@ -20,6 +21,8 @@ type Props = {
   columnFiltersState?: ColumnFiltersState
   columnOrderState?: ColumnOrderState
   columnVisibilityState?: VisibilityState
+  // True only in the archived list, where the "Archived on" column has values.
+  showArchivedAtColumn?: boolean
 }
 
 const props = defineProps<Props>()
@@ -73,7 +76,15 @@ const getStockRowCellClass = (row: Record<string, unknown>): string => {
  * Input callback example:
  * - `(stock) => emit('select-stock', stock)`
  */
-const tableColumns = computed(() => createInventoryStockTableColumns(t, onSelectStock, onOpenRelatedOrder))
+const tableColumns = computed(() => {
+  const columns = createInventoryStockTableColumns(t, onSelectStock, onOpenRelatedOrder)
+
+  if (props.showArchivedAtColumn) {
+    columns.push(createInventoryStockArchivedAtColumn(t))
+  }
+
+  return columns
+})
 </script>
 
 <template>

@@ -26,7 +26,13 @@ const openStock = (stockId: number): void => {
 
 const getPreviewMeta = (stock: InventoryStockListItem): string => {
   if (props.preset === 'expired') {
-    return stock.expiry_date ?? t('inventory.stock_table.values.none')
+    // `expiry_date` has no time ('2026-08-04'), so it is read as UTC midnight.
+    // Formatting it in UTC keeps the same calendar day in every time zone.
+    return formatDateTime(
+      stock.expiry_date,
+      { dateStyle: 'medium', timeZone: 'UTC' },
+      t('inventory.stock_table.values.none'),
+    )
   }
 
   if (props.preset === 'archived') {

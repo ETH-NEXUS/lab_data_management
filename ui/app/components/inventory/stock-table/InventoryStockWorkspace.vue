@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { ColumnFiltersState, PaginationState, SortingState } from '@tanstack/vue-table'
+import type {
+  ColumnFiltersState,
+  ColumnOrderState,
+  PaginationState,
+  SortingState,
+  VisibilityState,
+} from '@tanstack/vue-table'
 import InventoryStockDetailsPanel from '~/components/inventory/stock-details/InventoryStockDetailsPanel.vue'
 import InventoryStockTable from './InventoryStockTable.vue'
+import {
+  getColumnOrderForPreset,
+  getColumnVisibilityForPreset,
+  getColumnVisibilityToSave,
+  getDefaultSortingForPreset,
+} from './inventory-stock-preset-columns'
 import { useInventoryStockPageQuery } from '~/composables/inventory/useInventoryStockPageQuery'
 import { useInventoryStockQuery } from '~/composables/inventory/useInventoryStockQuery'
 import { useInventoryStockTablePreferenceStore } from '~/stores/inventory/InventoryStockTablePreferenceStore'
@@ -27,12 +39,15 @@ const paginationState = ref<PaginationState>({
   pageIndex: 0,
   pageSize: 50,
 })
-const sortingState = ref<SortingState>([{ id: 'created_at', desc: true }])
 const columnFiltersState = ref<ColumnFiltersState>([])
 
 const effectivePreset = computed<InventoryStockPreset>(() => {
   return props.preset ?? stockTablePreferenceStore.presetState
 })
+// Every list starts sorted by the property it is filtered by. It is set here, before the first
+// request, so the list is not loaded twice. When it is empty the request has no `ordering`
+// parameter and the backend uses its own default (newest first).
+const sortingState = ref<SortingState>(getDefaultSortingForPreset(effectivePreset.value))
 const stockPageQueryParams = computed(() => {
   return {
     preset: effectivePreset.value,
@@ -159,6 +174,29 @@ const updateColumnFiltersState = async (filters: ColumnFiltersState): Promise<vo
   columnFiltersState.value = filters
 }
 
+// A filtered list shows the property it is filtered by as the second column.
+// This is only applied for display; the saved layout in the store stays as it is.
+const displayedColumnOrderState = computed<ColumnOrderState>(() => {
+  return getColumnOrderForPreset(
+    effectivePreset.value,
+    stockTablePreferenceStore.columnOrderState,
+    stockTablePreferenceStore.columnVisibilityState,
+  )
+})
+
+const displayedColumnVisibilityState = computed<VisibilityState>(() => {
+  return getColumnVisibilityForPreset(effectivePreset.value, stockTablePreferenceStore.columnVisibilityState)
+})
+
+const updateColumnVisibilityState = async (nextColumnVisibilityState: VisibilityState): Promise<void> => {
+  const columnVisibilityToSave = getColumnVisibilityToSave(
+    effectivePreset.value,
+    nextColumnVisibilityState,
+    stockTablePreferenceStore.columnVisibilityState,
+  )
+  await stockTablePreferenceStore.updateColumnVisibilityState(columnVisibilityToSave)
+}
+
 watch(
   () => props.preset,
   (nextPreset) => {
@@ -177,6 +215,11 @@ watch(
   },
   { immediate: true },
 )
+
+// Switching to another list replaces the sorting, also one the user picked by clicking a column header.
+watch(effectivePreset, (nextPreset) => {
+  sortingState.value = getDefaultSortingForPreset(nextPreset)
+})
 
 watch(
   () => props.initialStockId,
@@ -227,14 +270,15 @@ watch(
           :sorting-state="sortingState"
           :global-filter-state="stockTablePreferenceStore.globalFilterState"
           :column-filters-state="columnFiltersState"
-          :column-order-state="stockTablePreferenceStore.columnOrderState"
-          :column-visibility-state="stockTablePreferenceStore.columnVisibilityState"
+          :column-order-state="displayedColumnOrderState"
+          :column-visibility-state="displayedColumnVisibilityState"
+          :show-archived-at-column="effectivePreset === 'archived'"
           @pagination-change="updatePaginationState"
           @sorting-change="updateSortingState"
           @global-filter-change="updateGlobalFilterState"
           @column-filters-change="updateColumnFiltersState"
           @column-order-change="stockTablePreferenceStore.updateColumnOrderState"
-          @column-visibility-change="stockTablePreferenceStore.updateColumnVisibilityState"
+          @column-visibility-change="updateColumnVisibilityState"
           @select-stock="openStockDetails"
         />
       </UCard>
