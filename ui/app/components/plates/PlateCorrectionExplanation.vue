@@ -3,16 +3,11 @@ import { computed } from 'vue'
 import PlateCalculationExplanation from '~/components/plates/PlateCalculationExplanation.vue'
 import type { Plate } from '~/types/lab'
 import type { BackgroundCorrection } from '~/types/plateCalculations'
-import {
-  formatSummaryNumber,
-  getCorrectionDataset,
-  getLog10SourceLabel,
-  getWellTypeStatistic,
-} from '~/utils/plateDatasets'
+import { getCorrectionDataset, getLog10SourceLabel } from '~/utils/plateDatasets'
 
 /**
- * How a background correction was calculated, with the subtracted value of the
- * shown time point, e.g. for the correction `Lum1_bc_R_median` of `Lum1`.
+ * How a background correction was calculated, as a general formula without the
+ * numbers of the plate, e.g. for the correction `Lum1_bc_R_median` of `Lum1`.
  */
 const props = defineProps<{
   plate: Plate
@@ -24,13 +19,10 @@ const { t } = useI18n()
 
 const texts = computed(() => {
   const { source, referenceType, method } = props.correction
-  // The value that was subtracted, e.g. the median of the R wells
-  const background = getWellTypeStatistic(props.plate, source, referenceType, method, props.timestampIndex)
   const params = {
     source,
     reference: referenceType,
     method: t(`plates.background_correction.methods.${method}`),
-    value: formatSummaryNumber(background),
   }
   // In log10 values, subtracting means dividing. A correction of a correction
   // (e.g. Lum1_log10_bc_R_median_bc_N_median) is of log10 values if the first one was.
@@ -43,10 +35,7 @@ const texts = computed(() => {
   const isOfLog10 = getLog10SourceLabel(props.plate, firstSource) !== null
   return {
     title: t('plates.background_correction.heatmap_title', { label: props.correction.label }),
-    formulas: [
-      t('plates.background_correction.formula', params),
-      t('plates.background_correction.formula_numbers', params),
-    ],
+    formulas: [t('plates.background_correction.formula', params)],
     reading: t(
       isOfLog10 ? 'plates.background_correction.reading_log10' : 'plates.background_correction.reading',
       params,

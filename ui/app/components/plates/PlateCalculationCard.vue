@@ -6,6 +6,7 @@ import PlateCalculationDeleteButton from '~/components/plates/PlateCalculationDe
 import PlateCorrectionExplanation from '~/components/plates/PlateCorrectionExplanation.vue'
 import PlateLog10Explanation from '~/components/plates/PlateLog10Explanation.vue'
 import PlateNormalizationExplanation from '~/components/plates/PlateNormalizationExplanation.vue'
+import PlateNormalizationStats from '~/components/plates/PlateNormalizationStats.vue'
 import PlateTable from '~/components/plates/PlateTable.vue'
 import { usePlateViewStore } from '~/stores/plateView'
 import type { Plate, WellInfo } from '~/types/lab'
@@ -90,5 +91,11 @@ const heatmapRange = computed(() =>
       <ColorLegend :range="heatmapRange" always-shown />
     </div>
     <HeatmapScaleNote :range="heatmapRange" />
+    <PlateNormalizationStats
+      v-if="normalizedDataset"
+      :plate="props.plate"
+      :dataset="normalizedDataset"
+      :timestamp-index="timestampIndex"
+    />
   </article>
 </template>

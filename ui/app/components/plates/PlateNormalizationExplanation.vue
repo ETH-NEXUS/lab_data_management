@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import PlateCalculationExplanation from '~/components/plates/PlateCalculationExplanation.vue'
 import type { Plate } from '~/types/lab'
 import type { NormalizedDataset } from '~/types/plateCalculations'
-import { countWellsWithoutLog10, formatSummaryNumber, getWellTypeLog10Median } from '~/utils/plateDatasets'
+import { countWellsWithoutLog10 } from '~/utils/plateDatasets'
 import { computeZPrime } from '~/utils/plateStats'
 
 /**
- * How the %Inhibition or %Activity of the normalization was calculated, with the
- * medians of the controls of the shown time point, e.g. for `Lum1_activity_N_P`.
+ * How the %Inhibition or %Activity of the normalization was calculated, as a
+ * general formula without the numbers of the plate, e.g. for `Lum1_activity_N_P`.
  */
 const props = defineProps<{
   plate: Plate
@@ -56,27 +56,24 @@ const overlapWarning = (): string | undefined => {
   return t('plates.calculations.normalization.controls_overlap', {
     negative: negativeType,
     positive: positiveType,
-    zPrime: formatSummaryNumber(zPrime),
   })
 }
 
 const texts = computed(() => {
   const { source, negativeType, positiveType, kind } = props.dataset
-  const log10Median = (wellType: string) =>
-    formatSummaryNumber(getWellTypeLog10Median(props.plate, source, wellType, props.timestampIndex))
   const params = {
     source,
     negative: negativeType,
     positive: positiveType,
-    negativeMedian: log10Median(negativeType),
-    positiveMedian: log10Median(positiveType),
+  }
+  // The %Activity is made from the %Inhibition, so its formula comes after the one of the %Inhibition
+  const formulas = [t('plates.calculations.normalization.inhibition_formula', params)]
+  if (kind === 'activity') {
+    formulas.push(t('plates.calculations.normalization.activity_formula', params))
   }
   return {
     title: t(`plates.calculations.normalization.${kind}_title`, { label: props.dataset.label }),
-    formulas: [
-      t(`plates.calculations.normalization.${kind}_formula`, params),
-      t(`plates.calculations.normalization.${kind}_formula_numbers`, params),
-    ],
+    formulas,
     reading: t(`plates.calculations.normalization.${kind}_reading`, params),
     // Both warnings, if there are any, e.g. "20 well(s) left empty ... The N1 and P controls are not clearly apart ..."
     warning: [skippedWarning(), overlapWarning()].filter(Boolean).join(' ') || undefined,
