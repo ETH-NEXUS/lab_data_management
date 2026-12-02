@@ -312,7 +312,7 @@
           "inhibition": "%Inhibition of {source} between the controls of each plate (normalization on the plate page): 0 = like {negative} (no effect), 1 = like {positive} (full effect).",
           "activity": "%Activity of {source} between the controls of each plate (normalization on the plate page), in percent: 100 = like {negative} (the signal without the effect), 0 = like {positive} (full effect)."
         },
-        "open_plate": "Click a plate to open its page: there the formula is shown with the numbers of that plate.",
+        "open_plate": "Click a plate to open its page: there the formula is explained.",
         "missing_plates": "{count} of {total} plates do not have this measurement (it was not imported or not calculated for them), so their heatmaps stay empty.",
         "scale_shared": "All plates use one colour scale (the values of all plates together), so the same colour means the same value on every plate and the plates can be compared.",
         "scale_per_plate": "\"Per plate view\": every plate has its own colour scale from its own values (see the legend next to it), so the same colour can mean different values on different plates; compare the patterns within a plate, not the colours between plates."
@@ -413,8 +413,19 @@
         "ssmd": "ssmd:",
         "explanation": "z' and SSMD show how clearly the positive ({positive}) and the negative ({negative}) control wells are apart at this time point, that is how good the test on the plate is. Both use the median and the MAD (the typical spread around the median) of each control; the controls are the ones chosen in \"Positive control\" and \"Negative control\".",
         "z_prime_formula": "z' = 1 - 3 × (MAD {positive} + MAD {negative}) / {'|'}median {positive} - median {negative}{'|'}",
-        "ssmd_formula": "SSMD = {'|'}median {positive} - median {negative}{'|'} / (0.5 × (MAD {positive} + MAD {negative}))",
-        "reading": "z' above 0.5 = a good test (the controls are clearly apart), 0 to 0.5 = usable, below 0 = the controls overlap. SSMD: how many typical spreads lie between the two medians; the larger, the better."
+        "ssmd_formula": "SSMD = {'|'}median {positive} - median {negative}{'|'} / √(MAD {positive}² + MAD {negative}²)",
+        "reading": "z' = how good the test is: above 0.5 = good, 0 to 0.5 = OK, below 0 = bad (the controls overlap). SSMD: the bigger, the better.",
+        "source": {
+          "raw": "These z' and SSMD are of the raw data ({label}).",
+          "log10": "These z' and SSMD are of the log10 values ({label}).",
+          "correction": "These z' and SSMD are of the background-corrected values ({label}).",
+          "normalized": "These z' and SSMD are of the normalized values ({label}), calculated as in the Statistical analysis report.",
+          "hint_normalized_plate": "For the normalized data (as in the Statistical analysis report), see z' and SSMD under the heatmap of {normalized} below.",
+          "hint_normalized_experiment": "For the normalized data (as in the Statistical analysis report), choose {normalized} in \"Select label\".",
+          "hint_not_normalized_plate": "For the normalized data (as in the Statistical analysis report), normalize {label} with \"Add calculation\" below.",
+          "hint_not_normalized_experiment": "For the normalized data (as in the Statistical analysis report), normalize {label} on the plate pages with \"Add calculation\".",
+          "normalization_card": "z' and SSMD of these normalized values, with {negative} and {positive} as the controls, calculated as in the Statistical analysis report."
+        }
       },
       "controls": {
         "positive_control": "Positive control",
@@ -443,9 +454,8 @@
       },
       "heatmap_title": "Background corrected: {label}",
       "formula": "corrected value = (value of the well in {source}) - {method}(values of the {reference} wells)",
-      "formula_numbers": "= (value of the well) - {value}",
-      "reading": "0 = as much signal as the background (the {method} of the {reference} wells), above 0 = more signal, below 0 = less. The {reference} wells stay empty. Calculated separately for each time point.",
-      "reading_log10": "{source} is in log10 values, and subtracting log10 values means dividing: 0 = as much signal as the background (the {method} of the {reference} wells), 0.3 = 2 times as much, 1 = 10 times as much, -0.3 = half of it, -1 = a tenth. The {reference} wells stay empty. Calculated separately for each time point."
+      "reading": "Signal of the well minus the background (the {reference} wells). 0 = same as the background, above 0 = more, below 0 = less. The {reference} wells stay empty.",
+      "reading_log10": "How many times more signal than the background (the {reference} wells): 0 = same, 1 = 10× more, -1 = 10× less. The {reference} wells stay empty."
     },
     "calculations": {
       "section_title": "Calculations",
@@ -491,25 +501,23 @@
         "description_imported": "Imported from the file {file}: the values as they are in the file; nothing is calculated from them on this page. A file can also hold values the software of the instrument already calculated (e.g. a name like Lum1_corrected); how, the file does not say. Every square of the heatmap is one well.",
         "title_calculator": "Made with the measurement calculator: {label}",
         "description_calculator": "Made with the measurement calculator of the experiment (\"Add Measurement\"), not imported from a file and not calculated on this page. The calculator does not save its formula, so it cannot be shown here. Every square of the heatmap is one well.",
-        "reading": "the colour shows how much signal a well gave: the legend next to the heatmap runs from the lowest value (bottom) to the highest (top). A well without colour has no value. Below: the median of every well type (the middle value: half of the wells are above it, half below). The median of the reference wells (R, N1 or NREF) is the background, the signal the test gives on its own; \"Add calculation\" → Background correction subtracts it from the other wells."
+        "reading": "Colour = how much signal the well gave (see the legend: bottom = least, top = most). No colour = no value. Below the heatmap: the typical (median) value of each well type."
       },
       "log10": {
         "title": "log10: {label}",
         "formula": "log10 value = log10(1 + value of the well in {source})",
-        "reading": "one more means about 10 times more signal, one less about 10 times less (3 → 999, 2 → 99).",
+        "reading": "The same signal on a scale where +1 means 10 times more (2 ≈ 100, 3 ≈ 1000). This way weak and strong wells fit on one heatmap.",
         "skipped": "{count} well(s) left empty: a value of -1 or below has no log10(1 + value)."
       },
       "normalization": {
         "inhibition_title": "%Inhibition: {label}",
         "activity_title": "%Activity: {label}",
         "inhibition_formula": "%Inhibition = (log10(1 + value of the well) - median(log10(1 + value) of the {negative} wells)) / (median(log10(1 + value) of the {positive} wells) - median(log10(1 + value) of the {negative} wells))",
-        "inhibition_formula_numbers": "= (log10(1 + value of the well) - {negativeMedian}) / ({positiveMedian} - {negativeMedian})",
         "activity_formula": "%Activity = (1 - %Inhibition) × 100",
-        "activity_formula_numbers": "= (1 - (log10(1 + value of the well) - {negativeMedian}) / ({positiveMedian} - {negativeMedian})) × 100",
-        "inhibition_reading": "0 = like {negative} (no effect), 1 = like {positive} (full effect), 0.5 = half of the full effect. Below 0 or above 1 = beyond the controls. Fractions: 0.5 means 50 %. Calculated separately for each time point; a well with a value of -1 or below stays empty. The colours of the heatmap run from the lowest to the highest value of this plate (see the legend), not fixed from 0 to 1.",
-        "activity_reading": "100 = like {negative} (the signal without the effect), 0 = like {positive} (full effect), 50 = half of the full effect. Below 0 or above 100 = beyond the controls. In percent. Calculated separately for each time point; a well with a value of -1 or below stays empty. The colours of the heatmap run from the lowest to the highest value of this plate (see the legend), not fixed from 0 to 100.",
+        "inhibition_reading": "How strong the effect is: 0 = like {negative} (no effect), 1 = like {positive} (full effect). The higher, the stronger the compound works. Below 0 or above 1 = outside the controls.",
+        "activity_reading": "How active the well still is: 100 % = like {negative} (no effect), 0 % = like {positive} (full effect). The lower, the stronger the compound works. Below 0 % or above 100 % = outside the controls.",
         "skipped_controls": "Among them {negativeCount} {negative} and {positiveCount} {positive} control well(s): the medians of the controls are taken without them, so the two ends of the scale (the values of the controls) can be off. Normalize the raw readout (not background-corrected values) to keep all controls.",
-        "controls_overlap": "The {negative} and {positive} controls are not clearly apart (z' = {zPrime} on these values): the spread of their wells is larger than the distance between their medians, so these values are not reliable. Check that the right well types are chosen as the controls."
+        "controls_overlap": "The {negative} and {positive} controls are not clearly apart (z' below 0, see under the heatmap): the spread of their wells is larger than the distance between their medians, so these values are not reliable. Check that the right well types are chosen as the controls."
       },
       "scale_note": {
         "full": "Colours: from the lowest value ({min}) at one end of the palette to the highest ({max}) at the other; every well gets the colour of where its value lies between them. A few extreme wells can take most of the scale; then choose the robust colour scale.",
@@ -746,7 +754,7 @@
         "manufacturer_catalog_number": "Manufacturer catalog number",
         "vendor_catalog_number": "Vendor catalog number",
         "capacity": "Capacity",
-        "default_cost": "Default cost",
+        "default_cost": "List Price",
         "is_active": "Active",
         "description": "Description",
         "serial_number": "Serial number",
@@ -812,7 +820,7 @@
         "manufacturer_catalog_number": "Manufacturer catalog number",
         "vendor_catalog_number": "Vendor catalog number",
         "brand": "Brand",
-        "default_cost": "Default cost",
+        "default_cost": "List Price",
         "recent_usages": "Recent usages",
         "linked_experiments_projects": "Linked experiments/projects",
         "order_history": "Order history",
@@ -839,7 +847,8 @@
       "actions": {
         "close": "Close details",
         "adjust_stock": "Adjust stock",
-        "move_item": "Move item"
+        "move_item": "Move item",
+        "safety_data_sheet": "Safety data sheet"
       },
       "move": {
         "loading_rooms": "Loading rooms...",
