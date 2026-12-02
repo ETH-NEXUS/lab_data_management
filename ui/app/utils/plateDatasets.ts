@@ -223,33 +223,3 @@ export const formatSummaryNumber = (value: number | null): string => {
   if (value === null) return '–'
   return String(Number(value.toFixed(3)))
 }
-
-const median = (values: number[]): number => {
-  const sorted = [...values].sort((first, second) => first - second)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
-}
-
-/**
- * The median of the log10(1 + value) of one well type at one time point, as the
- * server uses it for the normalization, e.g. 3.471 for the N wells of Lum1.
- * Like the server, it leaves out a well with a value of -1 or below in any read,
- * and a well without every read cannot be matched to the shown one.
- */
-export const getWellTypeLog10Median = (
-  plate: Plate,
-  label: string,
-  wellType: string,
-  timestampIndex: number,
-): number | null => {
-  const plateReads = plate.details.measurement_timestamps[label]?.length
-  const logs: number[] = []
-  for (const well of plate.wells ?? []) {
-    const series = well.measurements?.[label]
-    if (well.type !== wellType || !series || series.length !== plateReads) continue
-    if (series.some((value) => value <= -1)) continue
-    const value = series[timestampIndex]
-    if (typeof value === 'number') logs.push(Math.log10(1 + value))
-  }
-  return logs.length > 0 ? median(logs) : null
-}

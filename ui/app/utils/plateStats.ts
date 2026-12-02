@@ -114,7 +114,9 @@ export const computeZPrime = (
 }
 
 /**
- * Computes SSMD score from selected measurement and controls.
+ * Computes SSMD score from selected measurement and controls, with the same
+ * formula as the R report of the lab (api/app/statistics/single.qmd), so both
+ * give the same value: |median P - median N| / sqrt(MAD P² + MAD N²).
  *
  * Returned data example:
  * - `44.18`
@@ -138,7 +140,7 @@ export const computeSSMD = (
 
   if (madPos === null || madNeg === null || medianPos === null || medianNeg === null) return null
 
-  const denominator = 0.5 * (madPos + madNeg)
+  const denominator = Math.sqrt(madPos * madPos + madNeg * madNeg)
   if (denominator === 0) return null
 
   return Math.abs(medianPos - medianNeg) / denominator
