@@ -73,7 +73,11 @@ export type InventoryLookupItem = {
 
 export type InventoryRoom = {
   id: number
+  // Short room code, e.g. "C75".
   name: string
+  // Optional readable title, e.g. "Consumable Storage"; empty string when not set.
+  description: string
+  // Ready-to-show text from the API: "C75 (Consumable Storage)" or just "C75".
   label: string
 }
 

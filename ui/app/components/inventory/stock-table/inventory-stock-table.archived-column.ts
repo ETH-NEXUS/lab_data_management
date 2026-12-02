@@ -23,12 +23,25 @@ export const createInventoryStockArchivedAtColumn = (t: TranslateFn): ColumnDef<
     id: 'archivedAt',
     accessorFn: (row) => {
       const stock = row as InventoryStockListItem
-      return formatDateTime(stock.archived_at, { dateStyle: 'medium' }, t('inventory.stock_table.values.none'))
+
+      // No value (instead of the text '—') for a stock without an archive date,
+      // so `sortUndefined` below can keep it last. The '—' is added in `cell`.
+      if (!stock.archived_at) {
+        return undefined
+      }
+
+      return formatDateTime(stock.archived_at, { dateStyle: 'medium' })
+    },
+    cell: ({ getValue }) => {
+      const archivedOn = getValue() as string | undefined
+      return archivedOn ?? t('inventory.stock_table.values.none')
     },
     header: t('inventory.stock_table.columns.archived_at'),
     enableSorting: true,
+    // Stocks without a date stay at the end in both sort directions, the same as the backend does it.
+    sortUndefined: 'last',
     // The table also sorts the loaded page itself. The shown text ('Nov 3, 2026') does not sort
-    // by date, so the raw ISO timestamps are compared instead. Rows without a date count as oldest.
+    // by date, so the raw ISO timestamps are compared instead.
     sortingFn: (rowA, rowB) => {
       const archivedAtA = (rowA.original as InventoryStockListItem).archived_at ?? ''
       const archivedAtB = (rowB.original as InventoryStockListItem).archived_at ?? ''

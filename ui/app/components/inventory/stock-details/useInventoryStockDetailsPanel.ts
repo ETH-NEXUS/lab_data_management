@@ -102,12 +102,13 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
    * Resolves one location label from stock values.
    *
    * Accepted stock example:
-   * - `{ location_label: 'Room A / Shelf 3' }`
    * - `{ location_label: 'C75 / 3.1, 3.2' }`
+   * - `{ location_label: 'C75 (Consumable Storage) / 3.1' }`
+   * - `{ location_label: null }` (stock without a sector)
    *
    * Returned examples:
-   * - `'Room A / Shelf 3'`
    * - `'C75 / 3.1, 3.2'`
+   * - `'C75 (Consumable Storage) / 3.1'`
    * - `'—'`
    */
   const locationLabel = computed<string>(() => {
@@ -116,24 +117,11 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
       return t('inventory.stock_drawer.values.none')
     }
 
+    // The API builds the whole label and leaves it empty only when the stock has no sector,
+    // so nothing is rebuilt here: `sector.label` already starts with the room and joining it
+    // with `room.label` would show the room twice.
     if (stock.location_label?.trim()) {
       return stock.location_label.trim()
-    }
-
-    const roomLabel =
-      stock.room?.label ?? stock.room?.name ?? stock.sector?.room?.label ?? stock.sector?.room?.name ?? ''
-    const sectorLabel = stock.sector?.label ?? stock.sector?.name ?? ''
-
-    if (roomLabel !== '' && sectorLabel !== '') {
-      return `${roomLabel} / ${sectorLabel}`
-    }
-
-    if (roomLabel !== '') {
-      return roomLabel
-    }
-
-    if (sectorLabel !== '') {
-      return sectorLabel
     }
 
     return t('inventory.stock_drawer.values.none')
