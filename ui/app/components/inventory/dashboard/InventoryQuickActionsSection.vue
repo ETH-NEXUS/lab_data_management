@@ -36,6 +36,28 @@ const ordersAction = computed<InventoryActionItem>(() => ({
 }))
 
 /**
+ * Shortcut to the stock list filtered to low stock items.
+ *
+ * Returned data example:
+ * - `{ id: 'low_stock_items', title: 'Low stock items' }`
+ */
+const lowStockItemsAction = computed<InventoryActionItem>(() => ({
+  id: 'low_stock_items',
+  title: t('inventory.page.actions.low_stock_items.title'),
+}))
+
+/**
+ * Shortcut to the stock list filtered to archived items.
+ *
+ * Returned data example:
+ * - `{ id: 'archived_items', title: 'Archived items' }`
+ */
+const archivedItemsAction = computed<InventoryActionItem>(() => ({
+  id: 'archived_items',
+  title: t('inventory.page.actions.archived_items.title'),
+}))
+
+/**
  * Secondary icon actions shown separately to the right.
  *
  * Returned data example:
@@ -72,6 +94,14 @@ const onSelectAction = (actionId: string): void => {
 
         <NuxtLink to="/inventory/orders" class="inventory-toolbar-card inventory-toolbar-card--primary">
           <span class="truncate">{{ ordersAction.title }}</span>
+        </NuxtLink>
+
+        <NuxtLink to="/inventory/all?preset=low_stock" class="inventory-toolbar-card">
+          <span class="truncate">{{ lowStockItemsAction.title }}</span>
+        </NuxtLink>
+
+        <NuxtLink to="/inventory/all?preset=archived" class="inventory-toolbar-card">
+          <span class="truncate">{{ archivedItemsAction.title }}</span>
         </NuxtLink>
       </div>
 
