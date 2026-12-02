@@ -2,6 +2,10 @@ from django.db import models
 from django.db.models import Q
 
 from .dynamic_models import InventoryStock
+from .stock_ordering import order_with_empty_values_last
+
+# Fields where rows without a value are always sorted to the end (see stock_ordering.py).
+EMPTY_VALUES_LAST_ORDERING_FIELDS = {"archived_at"}
 
 
 def build_inventory_stock_base_queryset():
@@ -76,8 +80,10 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
             | Q(notes__icontains=search)
             | Q(sector__name__icontains=search)
             | Q(sector__room__name__icontains=search)
+            | Q(sector__room__description__icontains=search)
             | Q(additional_sectors__name__icontains=search)
             | Q(additional_sectors__room__name__icontains=search)
+            | Q(additional_sectors__room__description__icontains=search)
         ).distinct()
 
     if room_id:
@@ -193,7 +199,12 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
                 continue
 
             for mapped_field in mapped_fields:
-                ordering_fields.append(f"-{mapped_field}" if is_descending else mapped_field)
+                if mapped_field in EMPTY_VALUES_LAST_ORDERING_FIELDS:
+                    ordering_fields.append(
+                        order_with_empty_values_last(mapped_field, is_descending)
+                    )
+                else:
+                    ordering_fields.append(f"-{mapped_field}" if is_descending else mapped_field)
 
         if ordering_fields:
             return filtered_queryset.order_by(*ordering_fields)
