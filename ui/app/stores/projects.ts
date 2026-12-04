@@ -9,7 +9,7 @@ import {
   type Project,
   type ProjectPayload,
 } from '~/types/projects'
-import { requestApiData } from '~/utils/apiRequests'
+import { requestApiData, requestApiVoid } from '~/utils/apiRequests'
 
 export const useProjectStore = defineStore('projectStore', () => {
   const isCreatingProject = ref(false)
@@ -69,13 +69,12 @@ export const useProjectStore = defineStore('projectStore', () => {
    * - `{ plate_barcodes: ['A001', 'A002'], experiment: 'Dose response' }`
    * - `{ plate_barcodes: ['CTRL-01'], experiment: 'QC run' }`
    *
-   * Returned data example:
-   * - `{ success: true }`
+   * The backend answers with an empty body, so only success or failure matters.
    */
-  const movePlatesToExperiment = async (payload: MovePlatesPayload): Promise<unknown> => {
+  const movePlatesToExperiment = async (payload: MovePlatesPayload): Promise<void> => {
     isMovingPlates.value = true
     try {
-      return await requestApiData<unknown>(
+      await requestApiVoid(
         'experiments/move_plates/',
         {
           method: 'POST',

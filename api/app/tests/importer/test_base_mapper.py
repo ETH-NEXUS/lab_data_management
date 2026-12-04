@@ -271,7 +271,6 @@ class BaseMapperPlateTest(TestCase):
             "",
             "2026Wagner12",
             "384LDV_DMSO",
-            experiment_name="Not used",
             room_name="room_1",
         )
 
@@ -342,6 +341,36 @@ class BaseMapperPlateTest(TestCase):
         self.assertEqual(self.experiment, plate.experiment)
         self.assertEqual(2, BarcodeSpecification.objects.count())
         message.assert_not_called()
+
+    def test_the_specification_of_another_experiment_is_not_used(self, message):
+        # Two experiments of one project share the barcode prefix "RKS". Only
+        # the older one has a specification, the plate is meant for the newer.
+        older = Experiment.objects.create(name="Older", project=self.experiment.project)
+        BarcodeSpecification.objects.create(prefix="RKS", experiment=older)
+
+        plate = BaseMapper().create_plate_by_name_and_barcode(
+            "Corning_96",
+            "",
+            "RKS_031226_1",
+            "Source",
+            experiment_name="Experiment",
+            room_name="room_1",
+        )
+
+        self.assertEqual(self.experiment, plate.experiment)
+        created = BarcodeSpecification.objects.get(experiment=self.experiment)
+        self.assertEqual("RKS", created.prefix)
+        self.assertEqual(2, BarcodeSpecification.objects.count())
+
+    def test_a_measured_plate_does_not_use_another_experiment(self, message):
+        older = Experiment.objects.create(name="Older", project=self.experiment.project)
+        BarcodeSpecification.objects.create(prefix="RKS", experiment=older)
+
+        plate = BaseMapper().find_or_create_measured_plate(
+            "RKS_031226_1", 384, "room_1", "Experiment"
+        )
+
+        self.assertEqual(self.experiment, plate.experiment)
 
     def test_two_experiments_with_the_same_name_are_refused(self, message):
         other_project = Project.objects.create(name="Other project")

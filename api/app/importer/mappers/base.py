@@ -256,20 +256,20 @@ class BaseMapper:
         """
         The barcode specification of the prefix of `barcode`, or None.
 
-        A prefix can have a specification in more than one experiment, because
-        they are made by hand on the experiment page. The one of the experiment
-        the user named wins, otherwise the oldest one decides where a new plate
-        belongs.
+        A prefix can have a specification in more than one experiment: the
+        barcodes "RKS_300926_1" and "RKS_031226_1" of two experiments share
+        the prefix "RKS". So with an experiment name only the specification of
+        that experiment counts. The one of another experiment must not be
+        taken, or the new plate would land in the other experiment.
+
+        Without an experiment name the oldest specification of the prefix
+        decides where a new plate belongs.
         """
         specifications = BarcodeSpecification.objects.filter(
             prefix=barcode_prefix(barcode)
         ).order_by("id")
         if experiment_name:
-            of_the_experiment = specifications.filter(
-                experiment__name=experiment_name
-            ).first()
-            if of_the_experiment:
-                return of_the_experiment
+            return specifications.filter(experiment__name=experiment_name).first()
         return specifications.first()
 
     def get_or_create_barcode_specification(
