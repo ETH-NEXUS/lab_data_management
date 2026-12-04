@@ -406,6 +406,25 @@ class MaterialUsage(models.Model):
         help_text="Consumed quantity in the selected usage unit.",
     )
 
+    # Remembers exactly how much this usage took out of the stock entry, so that
+    # editing or deleting the usage gives back the same amount even if the unit
+    # conversion factor or the stock unit was changed in the meantime.
+    #
+    # Empty (null) means the usage was recorded before automatic stock deduction
+    # existed: such a usage never changed the stock and must never change it later.
+    #
+    # Example: 12 pieces from boxes of 96 -> 0.125000
+    stock_quantity_deducted = models.DecimalField(
+        max_digits=12,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=(
+            "Quantity that this usage removed from the stock entry, in the stock unit. "
+            "Empty for usages recorded before automatic stock deduction."
+        ),
+    )
+
     used_at = models.DateTimeField(
         auto_now_add=True,
         help_text="When this material usage was recorded.",

@@ -25,6 +25,7 @@ from .dynamic_models import (
     Sector,
 )
 from .history_models import InventoryChangeRecord
+from .admin_read_only import ReadOnlyAdminMixin
 
 
 # =========================================================
@@ -192,7 +193,7 @@ class OrderInline(admin.TabularInline):
     show_change_link = True
 
 
-class MaterialUsageInline(admin.TabularInline):
+class MaterialUsageInline(ReadOnlyAdminMixin, admin.TabularInline):
     model = MaterialUsage
     extra = 0
     autocomplete_fields = ("project", "experiment", "usage_unit")
@@ -665,7 +666,7 @@ class OrderAdmin(admin.ModelAdmin):
 # =========================================================
 
 @admin.register(MaterialUsage)
-class MaterialUsageAdmin(admin.ModelAdmin):
+class MaterialUsageAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "project",
         "experiment",

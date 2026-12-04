@@ -8,6 +8,12 @@ from ..dynamic_models import MaterialUsage
 from ..history_models import InventoryChangeRecord
 from ..history_utils import record_inventory_action
 from ..serializers.dynamic_models_serializers import MaterialUsageDetailSerializer, MaterialUsageListSerializer
+from ..usage_stock import (
+    apply_new_usage_to_stock,
+    apply_updated_usage_to_stock,
+    lock_usage,
+    return_deleted_usage_to_stock,
+)
 
 
 class MaterialUsageViewSet(viewsets.ModelViewSet):
@@ -61,9 +67,23 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
 
         return f"{material_name} used for {project_name}"
 
+    def _join_history_notes(self, usage_note, stock_change_note):
+        """
+        Adds the stock change to the usage history note.
+
+        Returned data examples:
+        - "Created usage entry for Tips used for Project A. Stock: 2 -> 1.875 [box]."
+        - "Deleted usage entry for Tips used for Project A." (stock was not changed)
+        """
+        if not stock_change_note:
+            return usage_note
+
+        return f"{usage_note} {stock_change_note}"
+
     def perform_create(self, serializer):
         with transaction.atomic():
             material_usage = serializer.save()
+            stock_change_note = apply_new_usage_to_stock(material_usage)
             performed_by = self.request.user if self.request.user.is_authenticated else None
 
             record_inventory_action(
@@ -75,7 +95,10 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
                 experiment=material_usage.experiment,
                 quantity_delta=material_usage.quantity_used,
                 quantity_unit=material_usage.usage_unit,
-                notes=f"Created usage entry for {self._build_usage_history_note(material_usage)}.",
+                notes=self._join_history_notes(
+                    f"Created usage entry for {self._build_usage_history_note(material_usage)}.",
+                    stock_change_note,
+                ),
             )
 
     def perform_update(self, serializer):
@@ -84,7 +107,10 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
         previous_note = self._build_usage_history_note(previous_usage)
 
         with transaction.atomic():
+            # Locked before saving, so it still holds the old stock entry and the old deducted amount.
+            locked_previous_usage = lock_usage(previous_usage.id)
             material_usage = serializer.save()
+            stock_change_note = apply_updated_usage_to_stock(material_usage, locked_previous_usage)
             performed_by = self.request.user if self.request.user.is_authenticated else None
 
             record_inventory_action(
@@ -96,9 +122,10 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
                 experiment=material_usage.experiment,
                 quantity_delta=material_usage.quantity_used - previous_quantity,
                 quantity_unit=material_usage.usage_unit,
-                notes=(
+                notes=self._join_history_notes(
                     f"Updated usage entry from {previous_note} "
-                    f"to {self._build_usage_history_note(material_usage)}."
+                    f"to {self._build_usage_history_note(material_usage)}.",
+                    stock_change_note,
                 ),
             )
 
@@ -107,6 +134,9 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
         usage_note = self._build_usage_history_note(instance)
 
         with transaction.atomic():
+            locked_usage = lock_usage(instance.id)
+            stock_change_note = return_deleted_usage_to_stock(locked_usage)
+
             record_inventory_action(
                 performed_action=InventoryChangeRecord.ACTION_USAGE_DELETED,
                 performed_by=performed_by,
@@ -116,7 +146,7 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
                 experiment=instance.experiment,
                 quantity_delta=instance.quantity_used,
                 quantity_unit=instance.usage_unit,
-                notes=f"Deleted usage entry for {usage_note}.",
+                notes=self._join_history_notes(f"Deleted usage entry for {usage_note}.", stock_change_note),
             )
             instance.delete()
 
