@@ -43,3 +43,6 @@ domains:
           uri: /
           path: /web_root/ldm.nexus.ethz.ch/
           try_files: true
+
+nginx:
+  allow_classical_key_exchange: true

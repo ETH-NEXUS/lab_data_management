@@ -1,6 +1,6 @@
 services:
   ws:
-    image: ethnexus/smnrpx:2.9.4@sha256:8551d5378715ac99579abf2ab69e75717d8ef7baaeb19ce95884b4a0a4673004
+    image: ethnexus/smnrpx:3.0.0@sha256:5545a0bac68dabe0e26a7e12fe7b381e838cccec5ec1c2c68efb779367b885ac
     volumes:
       # smnrpx serves /web_root/<domain>, so the ui build goes there
       - "web_root:/web_root/ldm.nexus.ethz.ch:z"
