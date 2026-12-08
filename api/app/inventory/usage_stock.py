@@ -65,7 +65,7 @@ def apply_new_usage_to_stock(material_usage: MaterialUsage) -> str:
     """
     _check_usage_fields(material_usage)
 
-    locked_stocks = _lock_stocks([material_usage.inventory_stock_id])
+    locked_stocks = lock_stocks([material_usage.inventory_stock_id])
     stock = locked_stocks[material_usage.inventory_stock_id]
 
     if stock.is_archived:
@@ -74,7 +74,7 @@ def apply_new_usage_to_stock(material_usage: MaterialUsage) -> str:
     quantity_before = stock.quantity
     _take_usage_from_stock(material_usage, stock)
 
-    return _describe_stock_change(stock, quantity_before)
+    return describe_stock_change(stock, quantity_before)
 
 
 def apply_updated_usage_to_stock(material_usage: MaterialUsage, previous_usage: MaterialUsage) -> str:
@@ -99,7 +99,7 @@ def apply_updated_usage_to_stock(material_usage: MaterialUsage, previous_usage: 
 
     previous_stock_id = previous_usage.inventory_stock_id
     current_stock_id = material_usage.inventory_stock_id
-    locked_stocks = _lock_stocks([previous_stock_id, current_stock_id])
+    locked_stocks = lock_stocks([previous_stock_id, current_stock_id])
     previous_stock = locked_stocks[previous_stock_id]
     current_stock = locked_stocks[current_stock_id]
 
@@ -115,12 +115,12 @@ def apply_updated_usage_to_stock(material_usage: MaterialUsage, previous_usage: 
     _take_usage_from_stock(material_usage, current_stock)
 
     if previous_stock_id == current_stock_id:
-        return _describe_stock_change(current_stock, current_stock_quantity_before)
+        return describe_stock_change(current_stock, current_stock_quantity_before)
 
     previous_stock.save(update_fields=["quantity", "updated_at"])
     return (
-        f"{_describe_stock_change(previous_stock, previous_stock_quantity_before, with_stock_id=True)} "
-        f"{_describe_stock_change(current_stock, current_stock_quantity_before, with_stock_id=True)}"
+        f"{describe_stock_change(previous_stock, previous_stock_quantity_before, with_stock_id=True)} "
+        f"{describe_stock_change(current_stock, current_stock_quantity_before, with_stock_id=True)}"
     )
 
 
@@ -137,14 +137,14 @@ def return_deleted_usage_to_stock(locked_usage: MaterialUsage) -> str:
         # Recorded before automatic deduction: nothing was taken, nothing to give back.
         return ""
 
-    locked_stocks = _lock_stocks([locked_usage.inventory_stock_id])
+    locked_stocks = lock_stocks([locked_usage.inventory_stock_id])
     stock = locked_stocks[locked_usage.inventory_stock_id]
 
     quantity_before = stock.quantity
     stock.quantity = stock.quantity + deducted
     stock.save(update_fields=["quantity", "updated_at"])
 
-    return _describe_stock_change(stock, quantity_before)
+    return describe_stock_change(stock, quantity_before)
 
 
 def _check_usage_fields(material_usage: MaterialUsage) -> None:
@@ -158,7 +158,7 @@ def _check_usage_fields(material_usage: MaterialUsage) -> None:
         raise ValidationError({"usage_unit_id": ["This unit belongs to a different material than the stock entry."]})
 
 
-def _lock_stocks(stock_ids: list[int]) -> dict[int, InventoryStock]:
+def lock_stocks(stock_ids: list[int]) -> dict[int, InventoryStock]:
     """
     Reads the given stock entries and locks them until the transaction ends.
 
@@ -198,9 +198,9 @@ def _take_usage_from_stock(material_usage: MaterialUsage, stock: InventoryStock)
         raise ValidationError(
             {
                 "quantity_used": [
-                    f"Not enough stock: {_format_quantity(stock.quantity)} {stock.stock_unit} available, "
-                    f"{_format_quantity(material_usage.quantity_used)} {material_usage.usage_unit} requested "
-                    f"(= {_format_quantity(quantity_to_deduct)} {stock.stock_unit})."
+                    f"Not enough stock: {format_quantity(stock.quantity)} {stock.stock_unit} available, "
+                    f"{format_quantity(material_usage.quantity_used)} {material_usage.usage_unit} requested "
+                    f"(= {format_quantity(quantity_to_deduct)} {stock.stock_unit})."
                 ]
             }
         )
@@ -215,7 +215,7 @@ def _take_usage_from_stock(material_usage: MaterialUsage, stock: InventoryStock)
     material_usage.inventory_stock = stock
 
 
-def _format_quantity(quantity: Decimal) -> str:
+def format_quantity(quantity: Decimal) -> str:
     """
     Formats a quantity without trailing zeros.
 
@@ -226,7 +226,7 @@ def _format_quantity(quantity: Decimal) -> str:
     return f"{quantity.normalize():f}"
 
 
-def _describe_stock_change(stock: InventoryStock, quantity_before: Decimal, with_stock_id: bool = False) -> str:
+def describe_stock_change(stock: InventoryStock, quantity_before: Decimal, with_stock_id: bool = False) -> str:
     """
     Builds the history text for one stock entry.
 
@@ -237,6 +237,6 @@ def _describe_stock_change(stock: InventoryStock, quantity_before: Decimal, with
     stock_label = f"Stock #{stock.id}" if with_stock_id else "Stock"
 
     return (
-        f"{stock_label}: {_format_quantity(quantity_before)} -> "
-        f"{_format_quantity(stock.quantity)} {stock.stock_unit}."
+        f"{stock_label}: {format_quantity(quantity_before)} -> "
+        f"{format_quantity(stock.quantity)} {stock.stock_unit}."
     )

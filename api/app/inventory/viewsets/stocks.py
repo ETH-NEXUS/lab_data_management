@@ -25,6 +25,8 @@ from ..serializers.dynamic_models_serializers import (
     InventoryStockListSerializer,
     InventoryStockTablePreferenceSerializer,
 )
+from ..serializers.stock_adjustment_serializers import InventoryStockQuantityAdjustmentSerializer
+from ..stock_adjustment import adjust_stock_quantity, get_signed_quantity
 from ..stock_ordering import order_with_empty_values_last
 from ..stock_queryset import apply_inventory_stock_list_filters, build_inventory_stock_base_queryset
 from .shared import get_current_date_safe
@@ -288,6 +290,39 @@ class InventoryStockViewSet(viewsets.ModelViewSet):
                 notes=f"Restored stock entry for {self._build_stock_history_note(stock)}.",
             )
         serializer = InventoryStockDetailSerializer(stock, context={"request": request})
+        return Response(serializer.data)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def adjust_quantity(self, request, pk=None):
+        """
+        Adds a quantity to the stock entry or removes one, entered in any unit of the material.
+
+        Accepted example:
+        - {"direction": "add", "quantity": "2", "unit_id": 7}
+
+        Returns the stock entry with its new quantity.
+        """
+        stock = self.get_object()
+        input_serializer = InventoryStockQuantityAdjustmentSerializer(data=request.data)
+        input_serializer.is_valid(raise_exception=True)
+        direction = input_serializer.validated_data["direction"]
+        quantity = input_serializer.validated_data["quantity"]
+        unit = input_serializer.validated_data["unit"]
+
+        with transaction.atomic():
+            stock_change_note = adjust_stock_quantity(stock.id, direction, quantity, unit)
+            record_inventory_action(
+                performed_action=InventoryChangeRecord.ACTION_STOCK_UPDATED,
+                performed_by=request.user if request.user.is_authenticated else None,
+                inventory_stock=stock,
+                # Like a usage, the history row keeps the quantity and unit the user entered.
+                quantity_delta=get_signed_quantity(direction, quantity),
+                quantity_unit=unit,
+                notes=f"Adjusted stock of {self._build_stock_history_note(stock)}. {stock_change_note}",
+            )
+
+        # Read the stock entry again, so the response shows the new quantity and status.
+        serializer = InventoryStockDetailSerializer(self.get_object(), context={"request": request})
         return Response(serializer.data)
 
 
