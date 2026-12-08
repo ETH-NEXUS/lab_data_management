@@ -19,7 +19,8 @@ const toast = useToast()
 const projectStore = useProjectStore()
 
 const selectedPlates = ref<string[]>([])
-const selectedExperiment = ref<string | null>(null)
+// The id of the target experiment: a name is only unique inside one project
+const selectedExperimentId = ref<number | null>(null)
 
 /**
  * Local project experiments list.
@@ -43,23 +44,6 @@ const experiments = computed<Experiment[]>(() => {
 })
 
 /**
- * Select options for the target experiment dropdown.
- *
- * Returned data examples:
- * - `['Dose response', 'QC run']`
- * - `[]`
- */
-const experimentOptions = computed<string[]>(() => {
-  const options: string[] = []
-
-  for (const experiment of experiments.value) {
-    options.push(experiment.name)
-  }
-
-  return options
-})
-
-/**
  * Disable "Move plates" button when one required input is missing.
  *
  * Returned data examples:
@@ -68,22 +52,22 @@ const experimentOptions = computed<string[]>(() => {
  */
 const isMoveDisabled = computed<boolean>(() => {
   if (projectStore.isMovingPlates) return true
-  if (!selectedExperiment.value) return true
+  if (selectedExperimentId.value === null) return true
   if (selectedPlates.value.length === 0) return true
   return false
 })
 
 const resetForm = () => {
   selectedPlates.value = []
-  selectedExperiment.value = null
+  selectedExperimentId.value = null
 }
 
 /**
- * Sends selected plate barcodes to backend and assigns them to one experiment name.
+ * Sends selected plate barcodes to backend and assigns them to one experiment id.
  *
  * Sent payload examples:
- * - `{ plate_barcodes: ['A001', 'A002'], experiment: 'Dose response' }`
- * - `{ plate_barcodes: ['CTRL-01'], experiment: 'QC run' }`
+ * - `{ plate_barcodes: ['A001', 'A002'], experiment_id: 21 }`
+ * - `{ plate_barcodes: ['CTRL-01'], experiment_id: 7 }`
  */
 const movePlates = async () => {
   if (selectedPlates.value.length === 0) {
@@ -95,7 +79,7 @@ const movePlates = async () => {
     return
   }
 
-  if (!selectedExperiment.value) {
+  if (selectedExperimentId.value === null) {
     toast.add({
       title: t('projects.experiments_card.select_experiment_warning'),
       color: 'warning',
@@ -107,7 +91,7 @@ const movePlates = async () => {
   try {
     await projectStore.movePlatesToExperiment({
       plate_barcodes: selectedPlates.value,
-      experiment: selectedExperiment.value,
+      experiment_id: selectedExperimentId.value,
     })
 
     resetForm()
@@ -184,12 +168,12 @@ const movePlates = async () => {
         </label>
 
         <select
-          v-model="selectedExperiment"
+          v-model="selectedExperimentId"
           class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
         >
           <option :value="null">{{ t('projects.experiments_card.select_experiment_placeholder') }}</option>
-          <option v-for="option in experimentOptions" :key="`option-${option}`" :value="option">
-            {{ option }}
+          <option v-for="experiment in experiments" :key="`option-${experiment.id}`" :value="experiment.id">
+            {{ experiment.name }}
           </option>
         </select>
 

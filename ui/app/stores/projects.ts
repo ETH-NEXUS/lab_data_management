@@ -66,8 +66,8 @@ export const useProjectStore = defineStore('projectStore', () => {
    * Moves selected plates into one target experiment.
    *
    * Accepted payload examples:
-   * - `{ plate_barcodes: ['A001', 'A002'], experiment: 'Dose response' }`
-   * - `{ plate_barcodes: ['CTRL-01'], experiment: 'QC run' }`
+   * - `{ plate_barcodes: ['A001', 'A002'], experiment_id: 21 }`
+   * - `{ plate_barcodes: ['CTRL-01'], experiment_id: 7 }`
    *
    * The backend answers with an empty body, so only success or failure matters.
    */

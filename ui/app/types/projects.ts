@@ -51,10 +51,10 @@ export type CreateProjectPayload = {
  * Request payload for moving plates between experiments.
  *
  * Accepted payload examples:
- * - `{ plate_barcodes: ['A001', 'A002'], experiment: 'Dose response' }`
- * - `{ plate_barcodes: ['CTRL-01'], experiment: 'QC run' }`
+ * - `{ plate_barcodes: ['A001', 'A002'], experiment_id: 21 }`
+ * - `{ plate_barcodes: ['CTRL-01'], experiment_id: 7 }`
  */
 export type MovePlatesPayload = {
   plate_barcodes: string[]
-  experiment: string | null
+  experiment_id: number
 }
