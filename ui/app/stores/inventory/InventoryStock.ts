@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
+  INVENTORY_ADJUST_STOCK_QUANTITY_ERROR_MESSAGE,
   INVENTORY_ARCHIVE_STOCK_ERROR_MESSAGE,
   INVENTORY_CREATE_STOCK_ERROR_MESSAGE,
   INVENTORY_MARK_FAVORITE_ERROR_MESSAGE,
   INVENTORY_RESTORE_STOCK_ERROR_MESSAGE,
   INVENTORY_UNMARK_FAVORITE_ERROR_MESSAGE,
   INVENTORY_UPDATE_STOCK_ERROR_MESSAGE,
+  type AdjustInventoryStockQuantityPayload,
   type CreateInventoryStockPayload,
   type InventoryStockDetail,
   type UpdateInventoryStockPayload,
@@ -16,6 +18,7 @@ import { requestApiData } from '~/utils/apiRequests'
 export const useInventoryStockStore = defineStore('inventoryStockStore', () => {
   const isCreatingStock = ref(false)
   const isUpdatingStock = ref(false)
+  const isAdjustingStockQuantity = ref(false)
   const isMarkingFavorite = ref(false)
   const isUnmarkingFavorite = ref(false)
   const isArchivingStock = ref(false)
@@ -50,6 +53,25 @@ export const useInventoryStockStore = defineStore('inventoryStockStore', () => {
       )
     } finally {
       isUpdatingStock.value = false
+    }
+  }
+
+  const adjustStockQuantity = async (
+    stockId: number,
+    payload: AdjustInventoryStockQuantityPayload,
+  ): Promise<InventoryStockDetail> => {
+    isAdjustingStockQuantity.value = true
+    try {
+      return await requestApiData<InventoryStockDetail>(
+        `inventory/stocks/${stockId}/adjust_quantity/`,
+        {
+          method: 'POST',
+          body: payload,
+        },
+        INVENTORY_ADJUST_STOCK_QUANTITY_ERROR_MESSAGE,
+      )
+    } finally {
+      isAdjustingStockQuantity.value = false
     }
   }
 
@@ -116,12 +138,14 @@ export const useInventoryStockStore = defineStore('inventoryStockStore', () => {
   return {
     isCreatingStock,
     isUpdatingStock,
+    isAdjustingStockQuantity,
     isMarkingFavorite,
     isUnmarkingFavorite,
     isArchivingStock,
     isRestoringStock,
     createStock,
     updateStock,
+    adjustStockQuantity,
     markFavorite,
     unmarkFavorite,
     archiveStock,

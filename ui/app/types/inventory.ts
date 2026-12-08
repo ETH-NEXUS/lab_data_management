@@ -40,6 +40,7 @@ export const INVENTORY_USAGE_ERROR_MESSAGE = 'Failed to load material usage.'
 export const INVENTORY_HISTORY_ERROR_MESSAGE = 'Failed to load inventory history.'
 export const INVENTORY_CREATE_STOCK_ERROR_MESSAGE = 'Failed to create inventory stock item.'
 export const INVENTORY_UPDATE_STOCK_ERROR_MESSAGE = 'Failed to update inventory stock item.'
+export const INVENTORY_ADJUST_STOCK_QUANTITY_ERROR_MESSAGE = 'Failed to adjust stock quantity.'
 export const INVENTORY_CREATE_MATERIAL_ERROR_MESSAGE = 'Failed to create inventory material.'
 export const INVENTORY_UPDATE_MATERIAL_ERROR_MESSAGE = 'Failed to update inventory material.'
 export const INVENTORY_CREATE_ORDER_ERROR_MESSAGE = 'Failed to create order.'
@@ -340,6 +341,20 @@ export type CreateInventoryStockPayload = {
 }
 
 export type UpdateInventoryStockPayload = Partial<CreateInventoryStockPayload>
+
+export type InventoryStockAdjustmentDirection = 'add' | 'remove'
+
+/**
+ * Adds a quantity to a stock entry or removes one, in any unit of the material.
+ * The server converts it into the stock unit.
+ *
+ * Example: `{ direction: 'add', quantity: '2', unit_id: 7 }`
+ */
+export type AdjustInventoryStockQuantityPayload = {
+  direction: InventoryStockAdjustmentDirection
+  quantity: string
+  unit_id: number
+}
 
 export type CreateInventoryOrderPayload = {
   material_id: number

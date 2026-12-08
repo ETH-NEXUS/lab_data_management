@@ -29,10 +29,30 @@ class ExperimentViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"])
     def move_plates(self, request):
-        """Moves selected plates from their original experiment to another experiment"""
+        """
+        Moves selected plates from their original experiment to another experiment.
+
+        The target experiment is given by its id, because an experiment name is
+        only unique inside one project.
+
+        Accepted data example:
+        {"experiment_id": 21, "plate_barcodes": ["RKS_031226_1", "RKS_031226_2"]}
+        """
         data = request.data
+        experiment_id = data.get("experiment_id")
+        # Anything but a whole number is refused here, e.g. a missing id, "abc"
+        # or [1]: the database lookup would fail on it with a server error.
+        # True is checked on its own, because Python counts it as the number 1.
+        is_number = isinstance(experiment_id, int) and not isinstance(
+            experiment_id, bool
+        )
+        if not is_number:
+            return Response(
+                {"error": _("Parameter 'experiment_id' must be a number.")},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         try:
-            experiment = Experiment.objects.get(name=data["experiment"])
+            experiment = Experiment.objects.get(pk=experiment_id)
             plate_barcodes = data["plate_barcodes"]
             for plate_barcode in plate_barcodes:
                 plate = Plate.objects.get(barcode=plate_barcode)
@@ -46,7 +66,7 @@ class ExperimentViewSet(viewsets.ModelViewSet):
             ExperimentDetail.refresh(concurrently=True)
             return Response(status=status.HTTP_200_OK)
         except Experiment.DoesNotExist:
-            logger.error(f"Experiment {data['experiment']} does not exist")
+            logger.error(f"Experiment {experiment_id} does not exist")
             return Response(status=status.HTTP_404_NOT_FOUND)
 
     @action(detail=False, methods=["post"])
