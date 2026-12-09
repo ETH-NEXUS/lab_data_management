@@ -868,6 +868,23 @@
         "no_experiment": "No experiment",
         "select_usage_unit": "Select usage unit"
       },
+      "quantity_change": {
+        "modes": {
+          "change": "Add / remove",
+          "total": "Set total"
+        },
+        "directions": {
+          "add": "Add",
+          "remove": "Remove"
+        },
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "converted_hint": "The quantity is converted to the stock unit: {unit}",
+        "toasts": {
+          "unit_required": "Select a unit",
+          "quantity_invalid": "Enter a quantity greater than zero (up to six decimals)"
+        }
+      },
       "quick_adjust": {
         "toasts": {
           "quantity_required": "Quantity and minimum quantity are required",

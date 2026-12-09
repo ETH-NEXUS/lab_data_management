@@ -11,16 +11,12 @@ import {
   type InventoryStockListItem,
 } from '~/types/inventory'
 import { getErrorMessage } from '~/utils/errors'
+import { buildInventoryStockUnitOptions, type InventoryStockUnitOption } from '~/utils/inventoryStockUnitOptions'
 
 type RecordUsageProps = {
   open: boolean
   stock: InventoryStockListItem | null
   materialDetail: InventoryMaterialDetail | null
-}
-
-type UsageUnitOption = {
-  id: number
-  label: string
 }
 
 export const useInventoryStockRecordUsage = (props: Readonly<RecordUsageProps>) => {
@@ -50,28 +46,8 @@ export const useInventoryStockRecordUsage = (props: Readonly<RecordUsageProps>) 
     return experiments.value.filter((experiment) => experiment.project === projectId)
   })
 
-  const usageUnitOptions = computed<UsageUnitOption[]>(() => {
-    const materialUnits = props.materialDetail?.units ?? []
-    if (materialUnits.length > 0) {
-      return materialUnits.map((unit) => ({
-        id: unit.id,
-        label: unit.display_name || unit.unit?.label || unit.unit?.name || `Unit #${unit.id}`,
-      }))
-    }
-
-    const stock = props.stock
-    if (!stock) return []
-
-    return [
-      {
-        id: stock.stock_unit.id,
-        label:
-          stock.stock_unit.display_name ||
-          stock.stock_unit.unit?.label ||
-          stock.stock_unit.unit?.name ||
-          `Unit #${stock.stock_unit.id}`,
-      },
-    ]
+  const usageUnitOptions = computed<InventoryStockUnitOption[]>(() => {
+    return buildInventoryStockUnitOptions(props.stock, props.materialDetail)
   })
 
   const stockItemLabel = computed(() => {
