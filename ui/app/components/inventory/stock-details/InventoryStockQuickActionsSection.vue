@@ -3,13 +3,18 @@ import { computed, ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { storeToRefs } from 'pinia'
 import type { InventoryStockListItem } from '~/types/inventory'
+import InventoryStockAdjustModeSwitch, {
+  type InventoryStockAdjustMode,
+} from '~/components/inventory/stock-details/InventoryStockAdjustModeSwitch.vue'
 import InventoryStockMovePanel from '~/components/inventory/stock-details/InventoryStockMovePanel.vue'
 import InventoryStockQuickAdjustPanel from '~/components/inventory/stock-details/InventoryStockQuickAdjustPanel.vue'
+import InventoryStockQuantityChangePanel from '~/components/inventory/stock-details/InventoryStockQuantityChangePanel.vue'
 import InventoryStockQuickActionsBar from '~/components/inventory/stock-details/InventoryStockQuickActionsBar.vue'
 import InventoryStockRecordUsagePanel from '~/components/inventory/stock-details/InventoryStockRecordUsagePanel.vue'
 import { useInventoryStockStore } from '~/stores/inventory/InventoryStock'
 import { useInventoryMaterialQuery } from '~/composables/inventory/useInventoryMaterialQuery'
 import { useInventoryStockMoveItem } from '~/components/inventory/stock-details/useInventoryStockMoveItem'
+import { useInventoryStockQuantityChange } from '~/components/inventory/stock-details/useInventoryStockQuantityChange'
 import { useInventoryStockQuickAdjust } from '~/components/inventory/stock-details/useInventoryStockQuickAdjust'
 import { useInventoryStockRecordUsage } from '~/components/inventory/stock-details/useInventoryStockRecordUsage'
 import { INVENTORY_STOCK_PAGES_QUERY_KEY, INVENTORY_STOCKS_QUERY_KEY } from '~/types/inventory'
@@ -103,6 +108,30 @@ const {
   cancelUsageMode,
   saveUsage,
 } = useInventoryStockRecordUsage(recordUsageProps)
+
+// "Adjust stock" has two forms; the add / remove form is the everyday one, so it opens first.
+const adjustMode = ref<InventoryStockAdjustMode>('change')
+
+const {
+  isSavingQuantityChange,
+  changeDirection,
+  changeQuantity,
+  selectedChangeUnitId,
+  changeUnitOptions,
+  resetQuantityChangeDraft,
+  saveQuantityChange,
+} = useInventoryStockQuantityChange(recordUsageProps)
+
+const openAdjustMode = (): void => {
+  adjustMode.value = 'change'
+  resetQuantityChangeDraft()
+  openEditMode()
+}
+
+const saveQuantityChangeAndClose = async (): Promise<void> => {
+  const wasSaved = await saveQuantityChange()
+  if (wasSaved) cancelEditMode()
+}
 
 const toggleFavorite = async (): Promise<void> => {
   const stock = props.stock
@@ -213,7 +242,7 @@ const restoreItem = async (): Promise<void> => {
       :is-toggling-favorite="isTogglingFavorite"
       :is-archiving-stock="isArchivingStock"
       :is-restoring-stock="isRestoringStock"
-      @adjust-stock="openEditMode"
+      @adjust-stock="openAdjustMode"
       @move-item="openMoveMode"
       @record-usage="openUsageMode"
       @toggle-favorite="toggleFavorite"
@@ -249,8 +278,30 @@ const restoreItem = async (): Promise<void> => {
       </template>
     </UModal>
 
+    <InventoryStockAdjustModeSwitch
+      v-if="isEditingStock"
+      :mode="adjustMode"
+      :disabled="isSavingStockAdjustment || isSavingQuantityChange"
+      @update:mode="adjustMode = $event"
+    />
+
+    <InventoryStockQuantityChangePanel
+      :open="isEditingStock && adjustMode === 'change'"
+      :is-saving-quantity-change="isSavingQuantityChange"
+      :change-direction="changeDirection"
+      :change-quantity="changeQuantity"
+      :selected-change-unit-id="selectedChangeUnitId"
+      :change-unit-options="changeUnitOptions"
+      :stock-unit-label="stockUnitLabel"
+      @update:change-direction="changeDirection = $event"
+      @update:change-quantity="changeQuantity = $event"
+      @update:selected-change-unit-id="selectedChangeUnitId = $event"
+      @cancel="cancelEditMode"
+      @save="saveQuantityChangeAndClose"
+    />
+
     <InventoryStockQuickAdjustPanel
-      :open="isEditingStock"
+      :open="isEditingStock && adjustMode === 'total'"
       :is-saving-stock-adjustment="isSavingStockAdjustment"
       :edit-quantity="editQuantity"
       :edit-minimum-quantity="editMinimumQuantity"
