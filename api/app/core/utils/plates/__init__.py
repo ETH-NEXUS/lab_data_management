@@ -6,4 +6,5 @@ Helpers for plates.
 - `copying.py`        copying library plates (the admin action)
 - `archive_guard.py`  keeps archived library plates from being changed through the API
 - `plate_infos.py`    the rows of the "add experiment data" form, with the saved values
+- `moving.py`         moving a plate into another experiment with its plate information
 """

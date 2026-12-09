@@ -3,7 +3,7 @@ Experiments.
 """
 
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.utils.translation import gettext as _
 from rest_framework import viewsets, status
@@ -20,6 +20,7 @@ from ..models import (
     ExperimentDetail,
 )
 from ..serializers import ExperimentSerializer
+from ..utils.plates.moving import move_plate_to_experiment
 
 
 class ExperimentViewSet(viewsets.ModelViewSet):
@@ -51,23 +52,41 @@ class ExperimentViewSet(viewsets.ModelViewSet):
                 {"error": _("Parameter 'experiment_id' must be a number.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        plate_barcodes = data.get("plate_barcodes")
+        if not isinstance(plate_barcodes, list):
+            return Response(
+                {"error": _("Parameter 'plate_barcodes' must be a list.")},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         try:
             experiment = Experiment.objects.get(pk=experiment_id)
-            plate_barcodes = data["plate_barcodes"]
-            for plate_barcode in plate_barcodes:
-                plate = Plate.objects.get(barcode=plate_barcode)
-                plate.experiment = experiment
-                plate.save()
-                logger.info(
-                    f"Moved plate {plate_barcode} to experiment {experiment.id}"
-                )
-            PlateDetail.refresh(concurrently=True)
-            WellDetail.refresh(concurrently=True)
-            ExperimentDetail.refresh(concurrently=True)
-            return Response(status=status.HTTP_200_OK)
         except Experiment.DoesNotExist:
             logger.error(f"Experiment {experiment_id} does not exist")
             return Response(status=status.HTTP_404_NOT_FOUND)
+
+        # All plates or none: an unknown barcode in the middle of the list must
+        # not leave the plates before it moved
+        try:
+            with transaction.atomic():
+                for plate_barcode in plate_barcodes:
+                    plate = Plate.objects.get(barcode=plate_barcode)
+                    move_plate_to_experiment(plate, experiment)
+                    logger.info(
+                        f"Moved plate {plate_barcode} to experiment {experiment.id}"
+                    )
+        except Plate.DoesNotExist:
+            logger.error(f"Plate {plate_barcode} does not exist")
+            return Response(
+                {
+                    "error": _("Plate %(barcode)s does not exist. No plate was moved.")
+                    % {"barcode": plate_barcode}
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        PlateDetail.refresh(concurrently=True)
+        WellDetail.refresh(concurrently=True)
+        ExperimentDetail.refresh(concurrently=True)
+        return Response(status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
     def barcodes(self, request):

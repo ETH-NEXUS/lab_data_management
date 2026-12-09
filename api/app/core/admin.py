@@ -23,6 +23,7 @@ from .models import (
 )
 from .utils.plates.copying import copy_library_plates
 from .utils.plates.deletion import delete_plate_with_withdrawals
+from .utils.plates.moving import move_plate_to_experiment
 
 
 class CopySelectedPlatesForm(forms.Form):
@@ -91,6 +92,20 @@ class PlateAdmin(admin.ModelAdmin):
         "archived",
     )
     actions = (copy_selected_plates,)
+
+    # A plate that gets another experiment here takes its plate information
+    # along, like a plate moved on the project page (see moving.py).
+    def save_model(self, request, obj, form, change):
+        new_experiment = obj.experiment
+        experiment_changed = change and "experiment" in form.changed_data
+        if not experiment_changed or new_experiment is None:
+            super().save_model(request, obj, form, change)
+            return
+
+        # The move reads from the plate where it comes from, so the plate gets
+        # its old experiment back first, e.g. form.initial["experiment"] == 4
+        obj.experiment_id = form.initial.get("experiment")
+        move_plate_to_experiment(obj, new_experiment)
 
     # Deleting a plate here also deletes the withdrawals into it (see deletion.py).
     # The confirmation page does not list them, because Django would only empty
@@ -196,12 +211,10 @@ class ProjectAdmin(admin.ModelAdmin):
     search_fields = ("name",)
 
 
-
 @admin.register(Experiment)
 class ExperimentAdmin(admin.ModelAdmin):
     list_display = ("name",)
     search_fields = ("name",)
-
 
 
 @admin.register(BarcodeSpecification)
