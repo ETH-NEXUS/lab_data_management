@@ -29,6 +29,12 @@ DIRECTION_CHOICES = [DIRECTION_ADD, DIRECTION_REMOVE]
 # The stock quantity column holds twelve digits, six of them after the decimal point.
 MAXIMUM_STOCK_QUANTITY = Decimal("999999.999999")
 
+# Every conversion into the stock unit is rounded to six decimals, so removing a box
+# piece by piece can ask for a tiny bit more than is left: 15 times 1 tip from a box
+# of 15 is 15 * 0.066667 = 1.000005 boxes. A removal that is short by no more than
+# this amount (in the stock unit) is such a rounding leftover and empties the stock.
+ROUNDING_LEFTOVER_TOLERANCE = Decimal("0.0001")
+
 
 def get_signed_quantity(direction: str, quantity: Decimal) -> Decimal:
     """
@@ -76,7 +82,8 @@ def adjust_stock_quantity(
     quantity_before = stock.quantity
 
     if direction == DIRECTION_REMOVE:
-        if quantity_in_stock_unit > stock.quantity:
+        missing_quantity = quantity_in_stock_unit - stock.quantity
+        if missing_quantity > ROUNDING_LEFTOVER_TOLERANCE:
             raise ValidationError(
                 {
                     "quantity": [
@@ -86,7 +93,11 @@ def adjust_stock_quantity(
                     ]
                 }
             )
-        new_quantity = stock.quantity - quantity_in_stock_unit
+        if missing_quantity > 0:
+            # Short only by a rounding leftover: the user is taking the last pieces.
+            new_quantity = Decimal("0")
+        else:
+            new_quantity = stock.quantity - quantity_in_stock_unit
         action_word = "Removed"
     else:
         new_quantity = stock.quantity + quantity_in_stock_unit

@@ -2,6 +2,7 @@
 Plate information of an experiment: prefilling and saving it.
 """
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from rest_framework.decorators import api_view, permission_classes
@@ -19,7 +20,12 @@ from ..models import (
 
 def get_existing_plate_infos(experiment_id):
     plate_info = []
-    plate_infos = PlateInfo.objects.filter(experiment=experiment_id)
+    # Only rows of plates that are in the experiment now. A plate that was moved
+    # away before its rows moved with it (see utils/plates/moving.py) may have
+    # left rows behind; they must not show up in the form of the old experiment.
+    plate_infos = PlateInfo.objects.filter(
+        experiment=experiment_id, plate__experiment=experiment_id
+    )
     if plate_infos:
         for item in plate_infos:
             obj = {
@@ -136,20 +142,37 @@ def save_plate_info(request):
         return JsonResponse({"error": "Plate info not provided"}, status=400)
 
     experiment = Experiment.objects.get(pk=experiment_id)
+
+    # Every plate must be in this experiment, e.g. the form was opened before a
+    # plate was moved away. Checked for all rows first, so nothing is half saved.
+    plates_by_barcode = {}
     for item in plate_info:
-        plate = Plate.objects.get(barcode=item["plate_barcode"])
-        # One row per plate and measurement label: a plate measured twice (e.g. Lum
-        # and Fluo) has two rows, and the second must not overwrite the first
-        PlateInfo.objects.update_or_create(
-            plate=plate,
-            experiment=experiment,
-            label=item["measurement_label"],
-            defaults={
-                "lib_plate_barcode": item["lib_plate_barcode"],
-                "replicate": item["replicate"],
-                "measurement_time": item["measurement_timestamp"],
-                "cell_type": item["cell_type"],
-                "condition": item["condition"],
-            },
-        )
+        barcode = item["plate_barcode"]
+        plate = Plate.objects.filter(barcode=barcode, experiment=experiment).first()
+        if plate is None:
+            return JsonResponse(
+                {
+                    "error": f"Plate {barcode} is not in this experiment. "
+                    "Nothing was saved. Please reload the page."
+                },
+                status=400,
+            )
+        plates_by_barcode[barcode] = plate
+
+    with transaction.atomic():
+        for item in plate_info:
+            # One row per plate and measurement label: a plate measured twice (e.g.
+            # Lum and Fluo) has two rows, and the second must not overwrite the first
+            PlateInfo.objects.update_or_create(
+                plate=plates_by_barcode[item["plate_barcode"]],
+                experiment=experiment,
+                label=item["measurement_label"],
+                defaults={
+                    "lib_plate_barcode": item["lib_plate_barcode"],
+                    "replicate": item["replicate"],
+                    "measurement_time": item["measurement_timestamp"],
+                    "cell_type": item["cell_type"],
+                    "condition": item["condition"],
+                },
+            )
     return JsonResponse({"status": "Plate info saved successfully"}, status=200)

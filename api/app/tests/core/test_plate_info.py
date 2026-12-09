@@ -109,3 +109,32 @@ class PlateInfoTest(TestCase):
 
         conditions = {row["measurement_label"]: row["condition"] for row in rows}
         self.assertEqual({"Lum": "KO", "Fluo": ""}, conditions)
+
+    def test_rows_of_a_plate_that_left_the_experiment_are_not_shown(self):
+        # A row an earlier move left behind: the plate is in another experiment now
+        self.save([self.row("Lum", "KO")])
+        other = Experiment.objects.create(
+            name="Screen 2", project=self.experiment.project
+        )
+        Plate.objects.filter(barcode="SP_1").update(experiment=other)
+
+        self.assertEqual([], self.prefill())
+
+    def test_a_row_of_a_plate_of_another_experiment_is_not_saved(self):
+        # The form was opened, then the plate was moved to another experiment
+        other = Experiment.objects.create(
+            name="Screen 2", project=self.experiment.project
+        )
+        Plate.objects.create(barcode="SP_2", experiment=other)
+        moved_away = self.row("Lum", "KO")
+        moved_away["plate_barcode"] = "SP_2"
+
+        response = self.save([self.row("Lum", "WT"), moved_away])
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            "Plate SP_2 is not in this experiment. Nothing was saved. "
+            "Please reload the page.",
+            response.json()["error"],
+        )
+        self.assertFalse(PlateInfo.objects.exists())

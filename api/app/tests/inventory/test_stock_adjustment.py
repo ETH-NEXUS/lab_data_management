@@ -97,6 +97,32 @@ class InventoryStockQuantityAdjustmentTests(APITestCase):
         # 1 / 96 = 0.0104166... -> 0.010417
         self.assertEqual(self._stock_quantity(), Decimal("4.989583"))
 
+    def test_removing_a_box_piece_by_piece_ends_at_exactly_zero(self):
+        # A box holds 96 pieces, so a unit of 6.4 pieces fits 15 times into one box.
+        # 1 of them is 0.066667 box, and 15 * 0.066667 = 1.000005 boxes: more than the one box in stock.
+        tip_unit = MaterialUnit.objects.create(
+            material=self.material,
+            unit=UnitOfMeasure.objects.create(name="tip"),
+            base_units_per_unit="6.4",
+        )
+        InventoryStock.objects.filter(id=self.stock.id).update(quantity="1")
+
+        for _removal in range(15):
+            response = self._adjust("remove", "1", tip_unit)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.assertEqual(self._stock_quantity(), Decimal("0"))
+        self.assertIn("Stock: 0.066662 -> 0 [box].", self._last_history_record().notes)
+
+    def test_remove_clearly_more_than_available_is_still_rejected_near_zero(self):
+        InventoryStock.objects.filter(id=self.stock.id).update(quantity="0.066662")
+
+        # 9 pieces / 96 pieces per box = 0.09375 box: far more than a rounding leftover above the stock.
+        response = self._adjust("remove", "9", self.piece_unit)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self._stock_quantity(), Decimal("0.066662"))
+
     def test_adjust_in_stock_unit_changes_stock_by_same_quantity(self):
         self.assertEqual(self._adjust("add", "3", self.box_unit).status_code, status.HTTP_200_OK)
         self.assertEqual(self._stock_quantity(), Decimal("8"))
