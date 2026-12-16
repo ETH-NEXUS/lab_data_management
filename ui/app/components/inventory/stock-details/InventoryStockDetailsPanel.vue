@@ -27,7 +27,7 @@ const selectedMaterialId = computed<number>(() => {
 })
 
 const emit = defineEmits<{
-  (e: 'close'): void
+  (e: 'close' | 'order-item'): void
 }>()
 
 const selectedMaterialQuery = useInventoryMaterialQuery(selectedMaterialId)
@@ -100,7 +100,12 @@ const {
 
     <!-- min-h-0 lets this block shrink and scroll inside the height-limited panel. -->
     <div class="min-h-0 space-y-5 overflow-y-auto px-5 py-4">
-      <InventoryStockQuickActionsSection :open="props.open" :stock="props.stock" @close="emit('close')" />
+      <InventoryStockQuickActionsSection
+        :open="props.open"
+        :stock="props.stock"
+        @close="emit('close')"
+        @order-item="emit('order-item')"
+      />
 
       <InventoryStockOperationalSection
         :inventory-status-label="inventoryStatusLabel"

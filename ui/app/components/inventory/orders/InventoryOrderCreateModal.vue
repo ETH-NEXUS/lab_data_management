@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import InventoryOrderOpenOrdersNotice from '~/components/inventory/orders/InventoryOrderOpenOrdersNotice.vue'
 import { useInventoryMaterialsQuery } from '~/composables/inventory/useInventoryMaterialQuery'
 import { useInventoryMaterialOrderUnitsQuery } from '~/composables/inventory/useInventoryMaterialUnitQuery'
+import { useInventoryOrdersQuery } from '~/composables/inventory/useInventoryOrderQuery'
 import { useInventoryOrderStore } from '~/stores/inventory/InventoryOrderStore'
-import type { CreateInventoryOrderPayload, InventoryMaterialListItem } from '~/types/inventory'
+import type { CreateInventoryOrderPayload, InventoryMaterialListItem, InventoryOrderListItem } from '~/types/inventory'
 import { getErrorMessage } from '~/utils/errors'
+import { findOpenOrdersForMaterial } from '~/utils/inventoryOpenOrders'
 
 type Props = {
   open: boolean
+  // Set when the window is opened for one stock item ("Order" button in the inventory).
+  // The window then starts with this material and its first order unit, warns about open
+  // orders of the material, and offers "Add to order list" / "Order now" instead of the status field.
+  initialMaterialId?: number | null
 }
 
 type OrderFormState = {
@@ -26,9 +33,11 @@ const emit = defineEmits<{
   (e: 'submit', payload: CreateInventoryOrderPayload): void
 }>()
 
+const { t } = useI18n()
 const toast = useToast()
 const inventoryOrderStore = useInventoryOrderStore()
 const materialsQuery = useInventoryMaterialsQuery()
+const ordersQuery = useInventoryOrdersQuery()
 const isSubmitting = computed<boolean>(() => inventoryOrderStore.isCreatingOrder)
 
 /**
@@ -45,8 +54,12 @@ const getTodayDate = (): string => {
   return `${year}-${month}-${day}`
 }
 
+const isOpenedForMaterial = computed<boolean>(() => {
+  return props.initialMaterialId != null && props.initialMaterialId > 0
+})
+
 const buildInitialFormState = (): OrderFormState => ({
-  materialId: '',
+  materialId: isOpenedForMaterial.value ? String(props.initialMaterialId) : '',
   orderUnitId: '',
   amount: '',
   orderDate: getTodayDate(),
@@ -75,9 +88,28 @@ const orderUnitOptions = computed(() => {
   }))
 })
 
+// Open orders ('ordered' or 'tentative') of the chosen material, shown as a warning.
+const openOrdersForMaterial = computed<InventoryOrderListItem[]>(() => {
+  if (!isOpenedForMaterial.value || selectedMaterialIdRef.value === 0) {
+    return []
+  }
+
+  return findOpenOrdersForMaterial(ordersQuery.data.value ?? [], selectedMaterialIdRef.value)
+})
+
 const isOrderUnitsLoading = computed<boolean>(() => {
   return selectedMaterialIdRef.value > 0 && materialOrderUnitsQuery.isPending.value
 })
+
+// True when the chosen material has no unit marked as an order unit, so it cannot be ordered yet.
+const hasNoOrderUnits = computed<boolean>(() => {
+  return (
+    selectedMaterialIdRef.value > 0 && materialOrderUnitsQuery.isSuccess.value && orderUnitOptions.value.length === 0
+  )
+})
+
+// The status the form was last sent with, so the loading spinner is shown on the button that was clicked.
+const submittedStatus = ref('')
 
 const orderUnitsErrorMessage = computed<string | null>(() => {
   const err = materialOrderUnitsQuery.error.value
@@ -112,6 +144,11 @@ const canSubmit = computed<boolean>(() => {
     return false
   }
 
+  // Saving waits for the check of open orders, so an order is not saved before the warning could appear.
+  if (isOpenedForMaterial.value && ordersQuery.isFetching.value) {
+    return false
+  }
+
   const materialId = Number.parseInt(formState.value.materialId, 10)
   const orderUnitId = Number.parseInt(formState.value.orderUnitId, 10)
   const amountValue = Number(formState.value.amount)
@@ -138,7 +175,15 @@ watch(
     }
 
     formState.value = buildInitialFormState()
+
+    // The open-orders warning must not rely on a list loaded long ago:
+    // a colleague may have ordered the material in the meantime.
+    if (isOpenedForMaterial.value) {
+      void ordersQuery.refetch()
+    }
   },
+  // The inventory page creates this window already open, so the first value counts too.
+  { immediate: true },
 )
 
 watch(
@@ -149,6 +194,24 @@ watch(
       return
     }
   },
+)
+
+// When opened for a material, the first order unit is chosen for the user (most materials have one).
+// It runs again whenever the unit list changes, so a unit that does not belong to the
+// chosen material is never kept.
+watch(
+  [() => props.open, orderUnitOptions],
+  () => {
+    if (!props.open || !isOpenedForMaterial.value) {
+      return
+    }
+
+    const availableUnitIds = orderUnitOptions.value.map((unitOption) => String(unitOption.id))
+    if (!availableUnitIds.includes(formState.value.orderUnitId)) {
+      formState.value.orderUnitId = availableUnitIds[0] ?? ''
+    }
+  },
+  { immediate: true },
 )
 
 const closeModal = (): void => {
@@ -166,12 +229,19 @@ const closeModal = (): void => {
  */
 const toApiDateTime = (dateValue: string): string => `${dateValue}T00:00:00Z`
 
-const submitForm = (): void => {
+/**
+ * Checks the form and sends the order to the parent component.
+ *
+ * Input examples:
+ * - `'ordered'` ("Order now"), `'tentative'` ("Add to order list")
+ * - `formState.status` when the status is picked in the status field
+ */
+const submitForm = (statusToSave: string): void => {
   const materialId = Number.parseInt(formState.value.materialId, 10)
   const orderUnitId = Number.parseInt(formState.value.orderUnitId, 10)
   const amountValue = Number(formState.value.amount)
   const orderDate = formState.value.orderDate.trim()
-  const status = formState.value.status.trim()
+  const status = statusToSave.trim()
 
   if (!Number.isInteger(materialId) || materialId <= 0) {
     toast.add({
@@ -218,6 +288,7 @@ const submitForm = (): void => {
     return
   }
 
+  submittedStatus.value = status
   emit('submit', {
     material_id: materialId,
     order_unit_id: orderUnitId,
@@ -240,6 +311,13 @@ const submitForm = (): void => {
   >
     <template #body>
       <div class="space-y-4 p-6">
+        <InventoryOrderOpenOrdersNotice
+          v-if="isOpenedForMaterial"
+          :open-orders="openOrdersForMaterial"
+          :is-loading="ordersQuery.isFetching.value"
+          :has-error="ordersQuery.isError.value"
+        />
+
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-1">
             <label class="block text-sm font-medium text-slate-700">Material</label>
@@ -282,6 +360,9 @@ const submitForm = (): void => {
             <p v-if="orderUnitsErrorMessage" class="text-xs text-red-600">
               {{ orderUnitsErrorMessage }}
             </p>
+            <p v-else-if="isOpenedForMaterial && hasNoOrderUnits" class="text-xs text-amber-700">
+              {{ t('inventory.orders.create_modal.no_order_units') }}
+            </p>
           </div>
 
           <div class="space-y-1">
@@ -306,7 +387,7 @@ const submitForm = (): void => {
             />
           </div>
 
-          <div class="space-y-1 sm:col-span-2">
+          <div v-if="!isOpenedForMaterial" class="space-y-1 sm:col-span-2">
             <label class="block text-sm font-medium text-slate-700">Status</label>
             <select
               v-model="formState.status"
@@ -335,7 +416,31 @@ const submitForm = (): void => {
     <template #footer>
       <div class="flex w-full justify-end gap-2 px-6 pb-6">
         <UButton variant="ghost" color="neutral" label="Cancel" :disabled="isSubmitting" @click="closeModal" />
-        <UButton color="primary" label="Add order" :loading="isSubmitting" :disabled="!canSubmit" @click="submitForm" />
+        <template v-if="isOpenedForMaterial">
+          <UButton
+            color="primary"
+            variant="soft"
+            :label="t('inventory.orders.create_modal.add_to_order_list')"
+            :loading="isSubmitting && submittedStatus === 'tentative'"
+            :disabled="!canSubmit"
+            @click="submitForm('tentative')"
+          />
+          <UButton
+            color="primary"
+            :label="t('inventory.orders.create_modal.order_now')"
+            :loading="isSubmitting && submittedStatus === 'ordered'"
+            :disabled="!canSubmit"
+            @click="submitForm('ordered')"
+          />
+        </template>
+        <UButton
+          v-else
+          color="primary"
+          label="Add order"
+          :loading="isSubmitting"
+          :disabled="!canSubmit"
+          @click="submitForm(formState.status)"
+        />
       </div>
     </template>
   </UModal>
