@@ -2,38 +2,37 @@ import csv
 from decimal import Decimal
 from pathlib import Path
 
-from django.contrib.auth import get_user_model
-
 from helpers.logger import logger
-from inventory.dynamic_models import InventoryStock, Order, Room, Sector
 from inventory.static_models import (
     Brand,
     DeviceType,
     ItemType,
     Manufacturer,
     MaterialAttribute,
-    MaterialUnit,
-    UnitOfMeasure,
     Vendor,
 )
-from ..utils.dates import parse_flexible_date, parse_flexible_datetime
-from ..utils.lookups import (
-    find_project_by_name,
-    get_or_create_named,
-    normalize_order_status,
-)
-from ..utils.materials import (
-    calculate_base_units_per_stock_unit,
-    get_or_create_material_master,
-    infer_base_unit_name,
-    infer_stock_unit_name,
-)
+from ..utils.dates import parse_flexible_date
+from ..utils.lookups import get_or_create_named
+from ..utils.materials import get_or_create_material_master
+from ..utils.order_notes import describe_order_origin
 from ..utils.parsing import (
     clean_value,
     merge_notes,
     split_attributes,
     to_decimal,
 )
+from ..utils.report import (
+    add_row_to_check,
+    add_row_to_report,
+    count_unknown_value,
+    create_import_report,
+)
+from ..utils.row_checks import EXCEL_ROW_KEY
+from ..utils.units import build_material_unit_plans, get_material_key
+from .locations import save_location
+from .material_units import save_material_units
+from .orders import save_order_for_stock
+from .stock_entries import save_stock_entry
 
 
 def _detect_csv_encoding(csv_path):
@@ -100,216 +99,19 @@ def should_skip_inventory_row(row):
     return any(phrase in lower_name for phrase in helper_phrases)
 
 
-def _get_or_create_or_update_base_unit(material, base_uom, stock_unit_name, base_unit_name):
-    """
-    Ensure the material has a base unit row.
-    """
-    material_base_unit, created = MaterialUnit.objects.get_or_create(
-        material=material,
-        unit=base_uom,
-        defaults={
-            "is_base_unit": True,
-            "is_stock_unit": stock_unit_name == base_unit_name,
-            "is_order_unit": False,
-            "base_units_per_unit": Decimal("1"),
-        },
-    )
-
-    fields_to_update = []
-
-    if not material_base_unit.is_base_unit:
-        material_base_unit.is_base_unit = True
-        fields_to_update.append("is_base_unit")
-
-    expected_is_stock_unit = stock_unit_name == base_unit_name
-    if material_base_unit.is_stock_unit != expected_is_stock_unit:
-        material_base_unit.is_stock_unit = expected_is_stock_unit
-        fields_to_update.append("is_stock_unit")
-
-    if material_base_unit.base_units_per_unit != Decimal("1"):
-        material_base_unit.base_units_per_unit = Decimal("1")
-        fields_to_update.append("base_units_per_unit")
-
-    if fields_to_update:
-        material_base_unit.save(update_fields=fields_to_update)
-
-    return material_base_unit
-
-
-def _get_or_create_or_update_stock_unit(
-    material,
-    stock_uom,
-    stock_unit_name,
-    base_unit_name,
-    base_units_per_stock_unit,
-    single_pieces,
-    units_per_box,
-):
-    """
-    Ensure the material has a stock unit row and keep the conversion factor updated.
-    """
-    material_stock_unit, created = MaterialUnit.objects.get_or_create(
-        material=material,
-        unit=stock_uom,
-        defaults={
-            "is_base_unit": stock_unit_name == base_unit_name,
-            "is_stock_unit": True,
-            "is_order_unit": True,
-            "base_units_per_unit": base_units_per_stock_unit,
-            "notes": (
-                f"Imported from Excel packaging. "
-                f"single_pieces={single_pieces}, units_per_box={units_per_box}"
-            ),
-        },
-    )
-
-    fields_to_update = []
-
-    expected_is_base_unit = stock_unit_name == base_unit_name
-    if material_stock_unit.is_base_unit != expected_is_base_unit:
-        material_stock_unit.is_base_unit = expected_is_base_unit
-        fields_to_update.append("is_base_unit")
-
-    if not material_stock_unit.is_stock_unit:
-        material_stock_unit.is_stock_unit = True
-        fields_to_update.append("is_stock_unit")
-
-    if not material_stock_unit.is_order_unit:
-        material_stock_unit.is_order_unit = True
-        fields_to_update.append("is_order_unit")
-
-    if material_stock_unit.base_units_per_unit != base_units_per_stock_unit:
-        material_stock_unit.base_units_per_unit = base_units_per_stock_unit
-        fields_to_update.append("base_units_per_unit")
-
-    if not material_stock_unit.notes:
-        material_stock_unit.notes = (
-            f"Imported from Excel packaging. "
-            f"single_pieces={single_pieces}, units_per_box={units_per_box}"
-        )
-        fields_to_update.append("notes")
-
-    if fields_to_update:
-        material_stock_unit.save(update_fields=fields_to_update)
-
-    return material_stock_unit
-
-
-def _upsert_inventory_stock(
-    *,
-    material,
-    sector,
-    stock_unit,
-    quantity,
-    minimum_quantity,
-    lot_number,
-    expiry_date,
-    notes,
-):
-    """
-    Create or update a stock row.
-
-    This makes the import idempotent:
-    running the same import again updates the same stock row
-    instead of creating duplicates.
-    """
-    stock, created = InventoryStock.objects.update_or_create(
-        material=material,
-        sector=sector,
-        stock_unit=stock_unit,
-        lot_number=lot_number,
-        expiry_date=expiry_date,
-        defaults={
-            "quantity": quantity,
-            "minimum_quantity": minimum_quantity,
-            "notes": notes,
-        },
-    )
-
-    # Preserve old notes if the row already existed and new import is partial.
-    if not created:
-        updated_fields = []
-
-        merged_notes = merge_notes(stock.notes, notes)
-        if stock.notes != merged_notes:
-            stock.notes = merged_notes
-            updated_fields.append("notes")
-
-        if updated_fields:
-            stock.save(update_fields=updated_fields)
-
-    return stock
-
-
-def _find_user_by_username(username):
-    """
-    Resolve the order owner to a user if possible.
-    """
-    if not username:
-        return None
-
-    user_model = get_user_model()
-    user = user_model.objects.filter(username=username).first()
-
-    if not user:
-        logger.warning(
-            f"No user found for order owner '{username}'. Storing null user."
-        )
-
-    return user
-
-
-def _upsert_order(
-    *,
-    material,
-    order_unit,
-    amount,
-    order_date,
-    status,
-    who_ordered,
-    project,
-    notes,
-):
-    """
-    Create or update an order row.
-
-    Since the model currently has no dedicated external import ID,
-    we use a stable business key that should remain identical
-    across repeated imports of the same CSV.
-    """
-    order, created = Order.objects.update_or_create(
-        material=material,
-        order_unit=order_unit,
-        amount=amount,
-        order_date=order_date,
-        status=status,
-        who_ordered=who_ordered,
-        project=project,
-        defaults={
-            "notes": notes,
-        },
-    )
-
-    if not created:
-        merged_notes = merge_notes(order.notes, notes)
-        if order.notes != merged_notes:
-            order.notes = merged_notes
-            order.save(update_fields=["notes"])
-
-    return order
-
-
-def import_inventory_row(row):
+def import_inventory_row(row, unit_plan, import_state, report):
     """
     Import one CSV row into the database.
 
-    Returns:
-        True if imported
-        False if skipped
-    """
-    if should_skip_inventory_row(row):
-        return False
+    `unit_plan` says which units the material of this row gets
+    (see `build_material_unit_plans`).
+    `import_state` remembers what this import run has already written
+    (see `save_stock_entry` and `save_order_for_stock`), e.g.
+    {"stock_ids": {1, 2}, "order_ids": {1}, ...}.
+    `report` collects what the command prints at the end (see `utils/report.py`).
 
+    Helper rows (see `should_skip_inventory_row`) must already be left out.
+    """
     product_name = clean_value(row.get("Product Name"))
     brand_name = clean_value(row.get("Brand"))
     manufacturer_name = clean_value(row.get("Manufacturer"))
@@ -318,16 +120,16 @@ def import_inventory_row(row):
     vendor_cat_no = clean_value(row.get("Cat# Vendor"))
     lot_number = clean_value(row.get("Lot#"))
     expiry_date_raw = clean_value(row.get("Expiry Date"))
-    room_name = clean_value(row.get("Room"))
-    sector_name = clean_value(row.get("Sector"))
+    room_text = row.get("Room")
+    sector_text = row.get("Sector")
     capacity_unit = clean_value(row.get("Unit"))
     capacity_value = to_decimal(row.get("Capacity"))
     item_property_text = clean_value(row.get("Item Property"))
     device_name = clean_value(row.get("Pipetting Device"))
     item_type_name = clean_value(row.get("Item Type"))
-    single_pieces = to_decimal(row.get("Single Pieces"), default=Decimal("1"))
-    units_per_box = to_decimal(row.get("Units per Box"), default=Decimal("1"))
     boxes_in_stock = to_decimal(row.get("Boxes in Stock"), default=Decimal("0"))
+    # "Total Pieces" and "Minimum Amount" both count single pieces (base units).
+    total_pieces = to_decimal(row.get("Total Pieces"), default=Decimal("0"))
     minimum_amount = to_decimal(row.get("Minimum Amount"), default=Decimal("0"))
     order_status_raw = clean_value(row.get("Order Status"))
     who_ordered = clean_value(row.get("Who Ordered"))
@@ -336,7 +138,6 @@ def import_inventory_row(row):
     notes = clean_value(row.get("Notes"))
 
     expiry_date = parse_flexible_date(expiry_date_raw)
-    order_date = parse_flexible_datetime(order_date_raw)
 
     brand = get_or_create_named(Brand, brand_name)
     manufacturer = get_or_create_named(Manufacturer, manufacturer_name)
@@ -362,80 +163,75 @@ def import_inventory_row(row):
         if attribute:
             material.attributes.add(attribute)
 
-    stock_unit_name = infer_stock_unit_name(item_type_name, product_name)
-    base_unit_name = infer_base_unit_name(item_type_name, product_name)
+    import_state["material_ids"].add(material.id)
 
-    stock_uom = get_or_create_named(UnitOfMeasure, stock_unit_name)
-    base_uom = get_or_create_named(UnitOfMeasure, base_unit_name)
+    material_units = save_material_units(material, unit_plan)
+    base_unit = material_units["base_unit"]
+    # Orders are placed in packages where the file is clear about the package size.
+    order_unit = material_units["packaging_unit"] or base_unit
 
-    _get_or_create_or_update_base_unit(
+    location = save_location(room_text, sector_text)
+    if location is None:
+        # The report already lists this row (see `find_row_problems`).
+        return
+
+    import_state["room_ids"].add(location["sector"].room_id)
+    for sector in [location["sector"]] + location["additional_sectors"]:
+        import_state["sector_ids"].add(sector.id)
+
+    has_order = order_status_raw is not None
+    if not has_order:
+        # Without an order status the row is not an order (often a reservation
+        # for a project): the texts are kept in the stock notes instead.
+        notes = merge_notes(notes, describe_order_origin(who_ordered, assigned_project_name))
+
+    stock = save_stock_entry(
         material=material,
-        base_uom=base_uom,
-        stock_unit_name=stock_unit_name,
-        base_unit_name=base_unit_name,
+        location=location,
+        stock_unit=base_unit,
+        quantity=total_pieces,
+        minimum_quantity=minimum_amount,
+        lot_number=lot_number,
+        expiry_date=expiry_date,
+        notes=notes,
+        stock_ids_of_this_import=import_state["stock_ids"],
     )
 
-    base_units_per_stock_unit = calculate_base_units_per_stock_unit(
-        single_pieces=single_pieces,
-        units_per_box=units_per_box,
-    )
-
-    material_stock_unit = _get_or_create_or_update_stock_unit(
-        material=material,
-        stock_uom=stock_uom,
-        stock_unit_name=stock_unit_name,
-        base_unit_name=base_unit_name,
-        base_units_per_stock_unit=base_units_per_stock_unit,
-        single_pieces=single_pieces,
-        units_per_box=units_per_box,
-    )
-
-    room = get_or_create_named(Room, room_name) if room_name else None
-    sector = None
-
-    if room and sector_name:
-        sector, _ = Sector.objects.get_or_create(
-            room=room,
-            name=sector_name,
+    excel_row = row.get(EXCEL_ROW_KEY)
+    first_excel_row = import_state["first_excel_row_of_stock"].get(stock.id)
+    if first_excel_row is None:
+        import_state["first_excel_row_of_stock"][stock.id] = excel_row
+    else:
+        add_row_to_check(
+            report,
+            excel_row,
+            f"same material, place, lot and expiry as row {first_excel_row}: added to that stock entry",
         )
 
-    if sector:
-        _upsert_inventory_stock(
-            material=material,
-            sector=sector,
-            stock_unit=material_stock_unit,
-            quantity=boxes_in_stock,
-            minimum_quantity=minimum_amount,
-            lot_number=lot_number,
-            expiry_date=expiry_date,
-            notes=notes,
-        )
-
-    if order_status_raw or who_ordered or assigned_project_name or order_date_raw:
-        project = find_project_by_name(assigned_project_name)
-        order_status = normalize_order_status(order_status_raw)
-        who_ordered_user = _find_user_by_username(who_ordered)
-
-        _upsert_order(
-            material=material,
-            order_unit=material_stock_unit,
+    if has_order:
+        order = save_order_for_stock(
+            stock=stock,
+            order_unit=order_unit,
             amount=boxes_in_stock if boxes_in_stock > 0 else Decimal("1"),
-            order_date=order_date,
-            status=order_status,
-            who_ordered=who_ordered_user,
-            project=project,
+            order_status_text=order_status_raw,
+            order_date_text=order_date_raw,
+            who_ordered_text=who_ordered,
+            project_text=assigned_project_name,
             notes=notes,
+            order_ids_of_this_import=import_state["order_ids"],
         )
 
-    return True
+        if who_ordered and order.who_ordered is None:
+            count_unknown_value(report["unknown_users"], who_ordered)
+        if assigned_project_name and order.project is None:
+            count_unknown_value(report["unknown_projects"], assigned_project_name)
 
 
 def import_inventory_csv(csv_path):
     """
     Import a whole CSV file.
 
-    Returns:
-        dict with summary counts
+    Returns the import report, see `create_import_report` for an example.
     """
     csv_path = Path(csv_path)
 
@@ -463,16 +259,45 @@ def import_inventory_csv(csv_path):
                 "Make sure you pass the inventory CSV file (not the JSON seed file)."
             )
 
-        for row in reader:
+        # All rows are read first: the units of a material depend on every row
+        # of that material, not only on the row being imported.
+        data_rows = []
+        # The header is Excel row 1, so the first row the reader returns is row 2.
+        for excel_row, row in enumerate(reader, start=2):
             row = _normalize_row_keys(row)
-            imported = import_inventory_row(row)
+            row[EXCEL_ROW_KEY] = excel_row
 
-            if imported:
-                imported_rows += 1
-            else:
+            if should_skip_inventory_row(row):
                 skipped_rows += 1
+            else:
+                data_rows.append(row)
 
-    return {
-        "imported_rows": imported_rows,
-        "skipped_rows": skipped_rows,
+    unit_plans = build_material_unit_plans(data_rows)
+
+    import_state = {
+        "material_ids": set(),
+        "room_ids": set(),
+        "sector_ids": set(),
+        "stock_ids": set(),
+        "order_ids": set(),
+        # Which Excel row first wrote a stock entry, e.g. {17: 254}
+        "first_excel_row_of_stock": {},
     }
+    report = create_import_report()
+
+    for row in data_rows:
+        add_row_to_report(report, row)
+        import_inventory_row(row, unit_plans[get_material_key(row)], import_state, report)
+        imported_rows += 1
+
+    report["imported_rows"] = imported_rows
+    report["skipped_rows"] = skipped_rows
+    report["written"] = {
+        "materials": len(import_state["material_ids"]),
+        "stock_entries": len(import_state["stock_ids"]),
+        "orders": len(import_state["order_ids"]),
+        "rooms": len(import_state["room_ids"]),
+        "sectors": len(import_state["sector_ids"]),
+    }
+
+    return report

@@ -38,8 +38,9 @@ export const buildStockQuantityChangePayload = (draft: StockQuantityChangeDraft)
     return { payload: null, problem: 'unit_required' }
   }
 
-  // A decimal comma is common in the lab ("1,5"); the server expects a dot.
-  const quantity = draft.quantityText.trim().replace(',', '.')
+  // A comma is refused on purpose: "1,000" could mean one thousand or one,
+  // and a wrong guess would silently change the stock by the wrong amount.
+  const quantity = draft.quantityText.trim()
   if (!QUANTITY_PATTERN.test(quantity) || Number.parseFloat(quantity) <= 0) {
     return { payload: null, problem: 'quantity_invalid' }
   }

@@ -764,6 +764,7 @@
         "lot_number": "Lot number",
         "expiry_date": "Expiry date",
         "archived_at": "Archived on",
+        "order_action": "Order",
         "notes": "Notes"
       },
       "status_labels": {
@@ -782,6 +783,12 @@
     },
     "stock_drawer": {
       "title": "Stock item details",
+      "order": {
+        "added_to_order_list": "Added to order list",
+        "order_registered": "Order registered",
+        "open_order": "Open order #{orderId}",
+        "save_failed": "Failed to save order"
+      },
       "subtitle": "Stock item #{id}",
       "badges": {
         "storage_temperature": "Store at {value}"
@@ -849,6 +856,7 @@
         "close": "Close details",
         "adjust_stock": "Adjust stock",
         "move_item": "Move item",
+        "order": "Order",
         "safety_data_sheet": "Safety data sheet"
       },
       "move": {
@@ -882,7 +890,7 @@
         "converted_hint": "The quantity is converted to the stock unit: {unit}",
         "toasts": {
           "unit_required": "Select a unit",
-          "quantity_invalid": "Enter a quantity greater than zero (up to six decimals)"
+          "quantity_invalid": "Enter a quantity greater than zero, with a dot for decimals (e.g. 1.5)"
         }
       },
       "quick_adjust": {
@@ -910,6 +918,17 @@
       },
       "details": {
         "check_in_item": "Check in item"
+      },
+      "create_modal": {
+        "add_to_order_list": "Add to order list",
+        "order_now": "Order now",
+        "no_order_units": "This material has no order unit yet. Mark one of its units as an order unit before ordering it."
+      },
+      "open_orders_notice": {
+        "title": "This material already has open orders:",
+        "order_link": "Order #{orderId}",
+        "loading": "Checking existing orders...",
+        "error": "Could not check for existing orders of this material."
       },
       "search": {
         "placeholder": "Search product, order number, notes, project, person",
