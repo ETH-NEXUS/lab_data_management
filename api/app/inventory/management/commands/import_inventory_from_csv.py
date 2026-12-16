@@ -10,6 +10,7 @@ from helpers.logger import logger
 import_inventory_csv = import_module(
     "inventory.import.services.inventory_csv_importer"
 ).import_inventory_csv
+format_import_report = import_module("inventory.import.utils.report").format_import_report
 
 
 class Command(BaseCommand):
@@ -66,6 +67,9 @@ class Command(BaseCommand):
             f"Imported rows: {summary['imported_rows']}. "
             f"Skipped rows: {summary['skipped_rows']}."
         )
+
+        for line in format_import_report(summary):
+            self.stdout.write(line)
 
         if dry_run:
             logger.info("Dry run completed successfully. Transaction rolled back.")

@@ -1,3 +1,4 @@
+import calendar
 from datetime import datetime
 from django.utils import timezone
 
@@ -8,6 +9,8 @@ from .parsing import clean_value
 def parse_flexible_date(value):
     """
     Parse many real-world date formats from the Excel export.
+
+    A value with only a month and a year gives the last day of that month.
 
     Supports:
     - 2019-11
@@ -49,7 +52,9 @@ def parse_flexible_date(value):
         try:
             parsed = datetime.strptime(value, fmt)
             if fmt in {"%Y-%m", "%m/%Y", "%b %y", "%B %y"}:
-                return parsed.replace(day=1).date()
+                # Only a month is given: the material is good until the end of that month.
+                last_day = calendar.monthrange(parsed.year, parsed.month)[1]
+                return parsed.replace(day=last_day).date()
             return parsed.date()
         except ValueError:
             continue
