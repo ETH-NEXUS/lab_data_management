@@ -322,7 +322,10 @@ class InventoryStockViewSet(viewsets.ModelViewSet):
             )
 
         # Read the stock entry again, so the response shows the new quantity and status.
-        serializer = InventoryStockDetailSerializer(self.get_object(), context={"request": request})
+        # Archived entries are included: the change is already saved, so the response must
+        # not turn into "not found" if someone archives the entry at this very moment.
+        saved_stock = self._get_filtered_stock_queryset(include_archived=True).get(id=stock.id)
+        serializer = InventoryStockDetailSerializer(saved_stock, context={"request": request})
         return Response(serializer.data)
 
 

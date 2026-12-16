@@ -79,6 +79,17 @@ def adjust_stock_quantity(
         raise ValidationError({"unit_id": ["This unit belongs to a different material than the stock entry."]})
 
     quantity_in_stock_unit = convert_usage_quantity_to_stock_unit(quantity, unit, stock.stock_unit)
+    if quantity_in_stock_unit == 0:
+        # Saving it would write a history row for a change that did not happen.
+        raise ValidationError(
+            {
+                "quantity": [
+                    f"{format_quantity(quantity)} {unit} is too small for the stock unit {stock.stock_unit}: "
+                    "it rounds to 0."
+                ]
+            }
+        )
+
     quantity_before = stock.quantity
 
     if direction == DIRECTION_REMOVE:

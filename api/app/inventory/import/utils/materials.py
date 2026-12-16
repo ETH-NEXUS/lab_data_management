@@ -1,55 +1,17 @@
-from decimal import Decimal
-
 from inventory.static_models import MaterialMaster
-
-
-def infer_stock_unit_name(item_type_name, product_name):
-    """
-    Infer the stock unit from item type / product name.
-    """
-    item_type_name = (item_type_name or "").strip().lower()
-    product_name_lower = (product_name or "").strip().lower()
-
-    mapping = {
-        "tip box": "box",
-        "tube": "tube",
-        "plate": "plate",
-        "reservoir": "reservoir",
-        "lid": "lid",
-        "seal": "seal",
-        "bottle": "bottle",
-        "cap": "cap",
-        "syringe": "syringe",
-        "labels": "label",
-        "reagent": "bottle",
-        "serological pipette": "piece",
-        "cell culture consumable": "piece",
-        "spare part": "piece",
-        "accessory": "piece",
-        "other": "piece",
-    }
-
-    if item_type_name in mapping:
-        return mapping[item_type_name]
-
-    if "glove" in product_name_lower:
-        return "box"
-
-    if "mask" in product_name_lower:
-        return "box"
-
-    return "piece"
 
 
 def infer_base_unit_name(item_type_name, product_name):
     """
     Infer the smallest logical unit for the material.
+
+    For tips this is the tip box: the lab counts tip boxes, not single tips.
     """
     item_type_name = (item_type_name or "").strip().lower()
     product_name_lower = (product_name or "").strip().lower()
 
     mapping = {
-        "tip box": "tip",
+        "tip box": "tip box",
         "tube": "tube",
         "plate": "plate",
         "reservoir": "reservoir",
@@ -77,20 +39,6 @@ def infer_base_unit_name(item_type_name, product_name):
         return "mask"
 
     return "piece"
-
-
-def calculate_base_units_per_stock_unit(single_pieces, units_per_box):
-    """
-    Excel packaging rule:
-    Total Pieces = Single Pieces * Units per Box * Boxes in Stock
-
-    Therefore:
-    one stock unit contains Single Pieces * Units per Box base units
-    """
-    single_pieces = single_pieces or Decimal("1")
-    units_per_box = units_per_box or Decimal("1")
-
-    return single_pieces * units_per_box
 
 
 def get_or_create_material_master(
