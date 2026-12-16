@@ -62,6 +62,7 @@ const {
   unitConversionFields,
   materialIdentityFields,
   supplierFields,
+  lastOrderFields,
   sortedUsageEntries,
   linkedExperimentProjectLabels,
   sortedOrderEntries,
@@ -122,7 +123,11 @@ const {
         :fields="materialIdentityFields"
       />
 
-      <InventoryStockSupplierSection :fields="supplierFields" />
+      <InventoryStockSupplierSection
+        :fields="supplierFields"
+        :last-order-fields="lastOrderFields"
+        :is-orders-loading="ordersQuery.isPending.value"
+      />
 
       <InventoryStockUsageSection
         :usage-entries="sortedUsageEntries"
