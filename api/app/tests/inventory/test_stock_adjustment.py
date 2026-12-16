@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -8,6 +9,7 @@ from rest_framework.test import APITestCase
 from inventory.dynamic_models import InventoryStock, Room, Sector
 from inventory.history_models import InventoryChangeRecord
 from inventory.static_models import ItemType, MaterialMaster, MaterialUnit, UnitOfMeasure
+from inventory.stock_adjustment import adjust_stock_quantity
 
 User = get_user_model()
 
@@ -201,6 +203,27 @@ class InventoryStockQuantityAdjustmentTests(APITestCase):
         )
 
         self._assert_rejected_and_unchanged(self._adjust("add", "1", other_unit), "unit_id")
+
+    def test_quantity_that_rounds_to_zero_in_the_stock_unit_is_rejected(self):
+        # 0.00001 piece / 96 pieces per box = 0.0000001 box -> rounds to 0.000000
+        response = self._adjust("add", "0.00001", self.piece_unit)
+
+        self._assert_rejected_and_unchanged(response, "quantity")
+        self.assertIn("rounds to 0", str(response.data["quantity"]))
+
+    def test_response_is_still_returned_when_the_stock_is_archived_right_after_saving(self):
+        def adjust_and_then_archive(*args, **kwargs):
+            # Stands for another user archiving the entry between the save and the response.
+            stock_change_note = adjust_stock_quantity(*args, **kwargs)
+            InventoryStock.objects.filter(id=self.stock.id).update(is_archived=True)
+            return stock_change_note
+
+        with patch("inventory.viewsets.stocks.adjust_stock_quantity", side_effect=adjust_and_then_archive):
+            response = self._adjust("add", "1", self.box_unit)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(Decimal(response.data["quantity"]), Decimal("6"))
+        self.assertEqual(self._stock_quantity(), Decimal("6"))
 
     def test_archived_stock_cannot_be_adjusted(self):
         InventoryStock.objects.filter(id=self.stock.id).update(is_archived=True)
