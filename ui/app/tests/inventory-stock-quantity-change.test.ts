@@ -25,10 +25,18 @@ describe('buildStockQuantityChangePayload', () => {
     expect(result.payload).toEqual({ direction: 'remove', quantity: '12', unit_id: 5 })
   })
 
-  it('trims spaces and accepts a decimal comma', () => {
-    const result = buildStockQuantityChangePayload({ direction: 'add', quantityText: ' 1,5 ', unitIdText: '6' })
+  it('trims spaces around the quantity', () => {
+    const result = buildStockQuantityChangePayload({ direction: 'add', quantityText: ' 1.5 ', unitIdText: '6' })
 
     expect(result.payload?.quantity).toBe('1.5')
+  })
+
+  it('refuses a comma, because "1,000" could mean one thousand or one', () => {
+    for (const quantityText of ['1,000', '1,5', '1,000.5']) {
+      const result = buildStockQuantityChangePayload({ direction: 'add', quantityText, unitIdText: '6' })
+
+      expect(result, quantityText).toEqual({ payload: null, problem: 'quantity_invalid' })
+    }
   })
 
   it('refuses a quantity that is empty, zero, negative, not a number or too precise', () => {
