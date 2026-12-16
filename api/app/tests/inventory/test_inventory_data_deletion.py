@@ -146,6 +146,23 @@ class InventoryDataDeletionTests(TestCase):
         self.assertIn("Nothing is deleted", output.getvalue())
         self.assertIn("Stock entries: 1", output.getvalue())
 
+    def test_command_with_dry_run_changes_nothing_even_with_delete(self):
+        output = StringIO()
+
+        call_command(
+            "delete_inventory_data",
+            "--delete",
+            "--dry-run",
+            "--database-name",
+            connection.settings_dict["NAME"],
+            stdout=output,
+        )
+
+        self.assertEqual(InventoryStock.objects.count(), 1)
+        self.assertEqual(MaterialMaster.objects.count(), 1)
+        self.assertIn("Nothing is deleted", output.getvalue())
+        self.assertIn("Stock entries: 1", output.getvalue())
+
     def test_command_refuses_to_delete_without_database_name(self):
         with self.assertRaises(CommandError):
             call_command("delete_inventory_data", "--delete", stdout=StringIO())

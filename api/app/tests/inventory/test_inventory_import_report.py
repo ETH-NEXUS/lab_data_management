@@ -6,6 +6,7 @@ from io import StringIO
 from pathlib import Path
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 
 from inventory.dynamic_models import InventoryStock, Order
@@ -225,3 +226,13 @@ class ImportReportTests(TestCase):
         self.assertIn("Written: 5 materials, 5 stock entries, 2 orders, 1 rooms, 3 sectors", output.getvalue())
         self.assertEqual(InventoryStock.objects.count(), 0)
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_command_refuses_to_import_into_an_inventory_that_is_not_empty(self):
+        with tempfile.TemporaryDirectory() as folder:
+            csv_path = str(write_csv(folder, self.ROWS))
+            call_command("import_inventory_from_csv", csv_path, stdout=StringIO())
+
+            with self.assertRaises(CommandError):
+                call_command("import_inventory_from_csv", csv_path, stdout=StringIO())
+
+        self.assertEqual(InventoryStock.objects.count(), 5)

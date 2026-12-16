@@ -107,6 +107,21 @@ class ImportedOrderTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Prime Tips")
 
+    def test_ordered_order_is_not_linked_and_waits_for_check_in_once_it_arrives(self):
+        self._import_rows([make_row("Gloves", order_status="ordered", order_date="08.12.2026")])
+        client = APIClient()
+        client.force_authenticate(user=User.objects.create_user(username="import-order-user", password="test-password"))
+
+        order = Order.objects.get()
+        self.assertEqual(order.status, Order.STATUS_ORDERED)
+        self.assertIsNone(InventoryStock.objects.get().source_order)
+
+        order.status = Order.STATUS_PRODUCT_ARRIVED
+        order.save()
+        response = client.get(reverse("inventory-order-awaiting-check-in"))
+
+        self.assertContains(response, "Gloves")
+
     def test_unknown_user_and_project_go_into_the_order_notes(self):
         self._import_rows(
             [make_row("Prime Tips", order_status="ordered", who="AG", project="Ruef", notes="2 boxes open")]
@@ -157,7 +172,7 @@ class ImportedOrderTests(TestCase):
         self.assertEqual(stock.notes, "1 open box\nWho ordered: SFH; Project: Focal Biosciences")
 
     def test_order_without_date_gets_the_import_date_and_keeps_it(self):
-        rows = [make_row("Gloves", order_status="ordered", who="DK")]
+        rows = [make_row("Gloves", order_status="product arrived", who="DK")]
 
         before_import = timezone.now()
         self._import_rows(rows)
@@ -170,7 +185,7 @@ class ImportedOrderTests(TestCase):
     def test_importing_the_same_file_twice_changes_nothing(self):
         rows = [
             make_row("Prime Tips", order_status="product arrived", who="AG", project="Ruef", order_date="20.11.2026"),
-            make_row("Gloves", order_status="ordered", who="DK"),
+            make_row("Gloves", order_status="product arrived", who="DK"),
         ]
 
         self._import_rows(rows)
