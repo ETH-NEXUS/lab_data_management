@@ -71,8 +71,12 @@ def save_order_for_stock(
             project=project,
             notes=order_notes,
         )
-        stock.source_order = order
-        stock.save(update_fields=["source_order", "updated_at"])
+        # Only an arrived order is linked: its goods are already in this stock entry.
+        # An order that is still on its way stays unlinked, so that it shows up
+        # under "awaiting check-in" in the app once it arrives.
+        if order.status == Order.STATUS_PRODUCT_ARRIVED:
+            stock.source_order = order
+            stock.save(update_fields=["source_order", "updated_at"])
         order_ids_of_this_import.add(order.id)
         return order
 

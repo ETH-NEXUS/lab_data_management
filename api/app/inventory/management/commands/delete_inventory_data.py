@@ -7,7 +7,7 @@ from inventory.inventory_data_deletion import count_inventory_data, delete_inven
 class Command(BaseCommand):
     help = (
         "Delete the inventory data (materials, stock entries, orders, rooms, sectors, "
-        "usages, history). Without --delete it only shows what would be deleted."
+        "usages, history). Without --delete, or with --dry-run, it only shows what would be deleted."
     )
 
     def add_arguments(self, parser):
@@ -15,6 +15,11 @@ class Command(BaseCommand):
             "--delete",
             action="store_true",
             help="Really delete. Without this option nothing is changed.",
+        )
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Only show what would be deleted, even if --delete is given.",
         )
         parser.add_argument(
             "--database-name",
@@ -27,7 +32,7 @@ class Command(BaseCommand):
         connected_database_name = connection.settings_dict["NAME"]
         self.stdout.write(f"Connected database: {connected_database_name}")
 
-        if not options["delete"]:
+        if options["dry_run"] or not options["delete"]:
             self.stdout.write("Nothing is deleted. Rows that --delete would remove:")
             self.write_counts(count_inventory_data())
             return
