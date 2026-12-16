@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { storeToRefs } from 'pinia'
 import type { InventoryStockListItem } from '~/types/inventory'
@@ -27,7 +27,8 @@ type Props = {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
-  (e: 'close'): void
+  // 'order-item': the page opens the order window for the material of this stock item.
+  (e: 'close' | 'order-item'): void
 }>()
 const toast = useToast()
 const route = useRoute()
@@ -132,6 +133,18 @@ const saveQuantityChangeAndClose = async (): Promise<void> => {
   const wasSaved = await saveQuantityChange()
   if (wasSaved) cancelEditMode()
 }
+
+// Beside the table the panel stays open while another row is selected. The "Adjust stock",
+// "Move item" and "Record usage" forms hold values typed for one stock entry, so an open form
+// is closed when the entry changes: otherwise they could be saved into the newly selected one.
+watch(
+  () => props.stock?.id,
+  () => {
+    cancelEditMode()
+    cancelMoveMode()
+    cancelUsageMode()
+  },
+)
 
 const toggleFavorite = async (): Promise<void> => {
   const stock = props.stock
@@ -245,6 +258,7 @@ const restoreItem = async (): Promise<void> => {
       @adjust-stock="openAdjustMode"
       @move-item="openMoveMode"
       @record-usage="openUsageMode"
+      @order-item="emit('order-item')"
       @toggle-favorite="toggleFavorite"
       @archive-item="openArchiveConfirmation"
       @restore-item="restoreItem"

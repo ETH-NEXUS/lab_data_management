@@ -7,6 +7,7 @@ import type {
   SortingState,
   VisibilityState,
 } from '@tanstack/vue-table'
+import InventoryOrderCreateModal from '~/components/inventory/orders/InventoryOrderCreateModal.vue'
 import InventoryStockDetailsPanel from '~/components/inventory/stock-details/InventoryStockDetailsPanel.vue'
 import InventoryStockTable from './InventoryStockTable.vue'
 import {
@@ -15,6 +16,8 @@ import {
   getColumnVisibilityToSave,
   getDefaultSortingForPreset,
 } from './inventory-stock-preset-columns'
+import { placeOrderColumnAfterStatus } from './inventory-stock-table.order-column'
+import { useInventoryOrderFromStock } from '~/components/inventory/stock-details/useInventoryOrderFromStock'
 import { useInventoryStockPageQuery } from '~/composables/inventory/useInventoryStockPageQuery'
 import { useInventoryStockQuery } from '~/composables/inventory/useInventoryStockQuery'
 import { useInventoryStockTablePreferenceStore } from '~/stores/inventory/InventoryStockTablePreferenceStore'
@@ -161,6 +164,22 @@ const closeStockDetails = (): void => {
   setSelectedStockId(null)
 }
 
+// "Order" button, in a row of the low stock list or in the stock details:
+// opens the one order window of this page for the material of that stock item.
+const { isOrderModalOpen, openOrderModal, saveOrder } = useInventoryOrderFromStock()
+const materialIdToOrder = ref<number | null>(null)
+
+const openOrderModalForStock = (stock: InventoryStockListItem): void => {
+  materialIdToOrder.value = stock.material.id
+  openOrderModal()
+}
+
+const openOrderModalForSelectedStock = (): void => {
+  if (selectedStock.value) {
+    openOrderModalForStock(selectedStock.value)
+  }
+}
+
 const updatePaginationState = (nextPaginationState: PaginationState): void => {
   paginationState.value = nextPaginationState
 }
@@ -184,11 +203,17 @@ const updateColumnFiltersState = async (filters: ColumnFiltersState): Promise<vo
 // A filtered list shows the property it is filtered by as the second column.
 // This is only applied for display; the saved layout in the store stays as it is.
 const displayedColumnOrderState = computed<ColumnOrderState>(() => {
-  return getColumnOrderForPreset(
+  const columnOrder = getColumnOrderForPreset(
     effectivePreset.value,
     stockTablePreferenceStore.columnOrderState,
     stockTablePreferenceStore.columnVisibilityState,
   )
+
+  if (effectivePreset.value === 'low_stock') {
+    return placeOrderColumnAfterStatus(columnOrder)
+  }
+
+  return columnOrder
 })
 
 const displayedColumnVisibilityState = computed<VisibilityState>(() => {
@@ -280,6 +305,7 @@ watch(
           :column-order-state="displayedColumnOrderState"
           :column-visibility-state="displayedColumnVisibilityState"
           :show-archived-at-column="effectivePreset === 'archived'"
+          :show-order-column="effectivePreset === 'low_stock'"
           @pagination-change="updatePaginationState"
           @sorting-change="updateSortingState"
           @global-filter-change="updateGlobalFilterState"
@@ -287,6 +313,7 @@ watch(
           @column-order-change="stockTablePreferenceStore.updateColumnOrderState"
           @column-visibility-change="updateColumnVisibilityState"
           @select-stock="openStockDetails"
+          @order-stock="openOrderModalForStock"
         />
       </UCard>
 
@@ -309,7 +336,17 @@ watch(
         :open="hasSelectedStock"
         :stock="selectedStock"
         @close="closeStockDetails"
+        @order-item="openOrderModalForSelectedStock"
       />
     </div>
+
+    <!-- Only created while open: the window loads all materials and all orders, which most visits never need. -->
+    <InventoryOrderCreateModal
+      v-if="isOrderModalOpen"
+      :open="isOrderModalOpen"
+      :initial-material-id="materialIdToOrder"
+      @update:open="isOrderModalOpen = $event"
+      @submit="saveOrder"
+    />
   </section>
 </template>

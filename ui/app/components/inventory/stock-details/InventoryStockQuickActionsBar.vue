@@ -13,7 +13,16 @@ type Props = {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  (e: 'adjust-stock' | 'move-item' | 'record-usage' | 'toggle-favorite' | 'archive-item' | 'restore-item'): void
+  (
+    e:
+      | 'adjust-stock'
+      | 'move-item'
+      | 'record-usage'
+      | 'order-item'
+      | 'toggle-favorite'
+      | 'archive-item'
+      | 'restore-item',
+  ): void
 }>()
 
 const { t } = useI18n()
@@ -47,6 +56,15 @@ const { t } = useI18n()
         label="Record usage"
         :disabled="props.isRecordingUsage"
         @click="emit('record-usage')"
+      />
+      <!-- An archived item is no longer in use, so it is not offered for ordering. -->
+      <UButton
+        v-if="!props.isArchivedView"
+        color="neutral"
+        variant="soft"
+        size="xs"
+        :label="t('inventory.stock_drawer.actions.order')"
+        @click="emit('order-item')"
       />
       <UButton
         color="warning"

@@ -10,6 +10,7 @@ import type {
 import BaseDataTable from '~/components/tables/BaseDataTable.vue'
 import { createInventoryStockArchivedAtColumn } from './inventory-stock-table.archived-column'
 import { createInventoryStockTableColumns } from './inventory-stock-table.columns'
+import { createInventoryStockOrderColumn } from './inventory-stock-table.order-column'
 import type { InventoryStockListItem } from '~/types/inventory'
 
 type Props = {
@@ -23,12 +24,14 @@ type Props = {
   columnVisibilityState?: VisibilityState
   // True only in the archived list, where the "Archived on" column has values.
   showArchivedAtColumn?: boolean
+  // True only in the low stock list, where each row gets an "Order" button.
+  showOrderColumn?: boolean
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  (e: 'select-stock', stock: InventoryStockListItem): void
+  (e: 'select-stock' | 'order-stock', stock: InventoryStockListItem): void
   (e: 'pagination-change', pagination: PaginationState): void
   (e: 'sorting-change', sorting: SortingState): void
   (e: 'global-filter-change', value: string): void
@@ -41,6 +44,10 @@ const { t } = useI18n()
 
 const onSelectStock = (stock: InventoryStockListItem): void => {
   emit('select-stock', stock)
+}
+
+const onOrderStock = (stock: InventoryStockListItem): void => {
+  emit('order-stock', stock)
 }
 
 const onOpenRelatedOrder = (orderId: number): void => {
@@ -81,6 +88,11 @@ const tableColumns = computed(() => {
 
   if (props.showArchivedAtColumn) {
     columns.push(createInventoryStockArchivedAtColumn(t))
+  }
+
+  // Its place (right after the status column) is set by the column order, not by this push.
+  if (props.showOrderColumn) {
+    columns.push(createInventoryStockOrderColumn(t, onOrderStock))
   }
 
   return columns
