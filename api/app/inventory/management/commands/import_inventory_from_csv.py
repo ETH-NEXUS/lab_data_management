@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from helpers.logger import logger
+from inventory.inventory_data_deletion import count_inventory_data
 
 import_inventory_csv = import_module(
     "inventory.import.services.inventory_csv_importer"
@@ -42,6 +43,15 @@ class Command(BaseCommand):
         if not csv_path.exists():
             logger.error(f"CSV file does not exist: {csv_path}")
             raise CommandError(f"CSV file does not exist: {csv_path}")
+
+        # The import is a one-time transfer into an empty inventory. On top of
+        # existing data it would create duplicates and overwrite quantities
+        # that were changed in the app.
+        if any(count > 0 for count in count_inventory_data().values()):
+            raise CommandError(
+                "Nothing was imported: the inventory is not empty. "
+                "Run 'delete_inventory_data' first."
+            )
 
         logger.info(f"Reading CSV from: {csv_path}")
 

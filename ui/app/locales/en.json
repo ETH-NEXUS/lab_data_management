@@ -848,6 +848,17 @@
         "no_order_history": "No order history entries found.",
         "no_responsible_user": "No responsible user available."
       },
+      "last_order": {
+        "title": "Last order",
+        "order_date": "Order date",
+        "status": "Status",
+        "ordered": "Ordered",
+        "packaging": "Packaging",
+        "packaging_value": "1 {orderUnit} = {amount} {baseUnit}",
+        "ordered_by": "Ordered by",
+        "project": "Project",
+        "none": "No orders yet"
+      },
       "metadata_toggle": {
         "show": "Show metadata",
         "hide": "Hide metadata"

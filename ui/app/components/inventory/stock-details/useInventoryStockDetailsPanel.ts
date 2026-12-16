@@ -7,6 +7,7 @@ import type {
   InventoryUsageListItem,
 } from '~/types/inventory'
 import { formatDateTime } from '~/utils/dateTime'
+import { buildLastOrderFields } from '~/utils/inventoryLastOrder'
 
 type DrawerField = {
   label: string
@@ -382,6 +383,13 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
     ]
   })
 
+  // Shown under the supplier fields; empty when the material has no orders.
+  const lastOrderFields = computed<DrawerField[]>(() => {
+    return buildLastOrderFields(props.orderEntries, props.materialDetail?.units ?? [], (key, params) =>
+      t(key, params ?? {}),
+    )
+  })
+
   const sortedUsageEntries = computed<InventoryUsageListItem[]>(() => {
     const usages = [...props.usageEntries]
     usages.sort((leftEntry, rightEntry) => {
@@ -488,6 +496,7 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
     unitConversionFields,
     materialIdentityFields,
     supplierFields,
+    lastOrderFields,
     sortedUsageEntries,
     linkedExperimentProjectLabels,
     sortedOrderEntries,
