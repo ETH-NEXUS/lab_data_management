@@ -31,6 +31,7 @@ const selectedPreset = computed<InventoryStockPreset | undefined>(() => {
 
   if (normalizedPreset === 'favorite') return 'favorite'
   if (normalizedPreset === 'low_stock') return 'low_stock'
+  if (normalizedPreset === 'favorite_low_stock') return 'favorite_low_stock'
   if (normalizedPreset === 'expired') return 'expired'
   if (normalizedPreset === 'archived') return 'archived'
   if (normalizedPreset === 'all') return 'all'
