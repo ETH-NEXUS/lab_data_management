@@ -670,6 +670,11 @@
         "empty_or_low_stock_items": {
           "title": "Items empty or low in stock"
         },
+        "favorite_low_stock_items": {
+          "title": "Favorite items empty or low in stock",
+          "description": "Review your favorite items that are empty or below minimum quantity.",
+          "empty": "All your favorite items are in stock."
+        },
         "archived_items": {
           "title": "Archived items",
           "description": "Access archived inventory records."
@@ -857,7 +862,9 @@
         "packaging_value": "1 {orderUnit} = {amount} {baseUnit}",
         "ordered_by": "Ordered by",
         "project": "Project",
-        "none": "No orders yet"
+        "none": "No orders yet",
+        "loading": "Loading orders...",
+        "load_failed": "Orders could not be loaded."
       },
       "metadata_toggle": {
         "show": "Show metadata",
