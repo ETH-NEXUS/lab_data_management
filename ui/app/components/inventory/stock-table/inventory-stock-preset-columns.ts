@@ -18,7 +18,7 @@ const DEFAULT_FIRST_COLUMN_ID = 'productName'
  *
  * Returned examples:
  * - `'expiryDate'` for `'expired'`
- * - `'inventoryStatus'` for `'low_stock'`
+ * - `'inventoryStatus'` for `'low_stock'` and `'favorite_low_stock'`
  * - `'archivedAt'` for `'archived'`
  * - `null` for `'all'` and `'favorite'` (nothing is moved)
  */
@@ -27,7 +27,7 @@ export const getPresetPropertyColumnId = (preset: InventoryStockPreset): string 
     return 'expiryDate'
   }
 
-  if (preset === 'low_stock') {
+  if (preset === 'low_stock' || preset === 'favorite_low_stock') {
     return 'inventoryStatus'
   }
 

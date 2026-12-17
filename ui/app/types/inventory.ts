@@ -269,7 +269,8 @@ export type InventoryHistoryListItem = {
   notes: string | null
 }
 
-export type InventoryStockPreset = 'all' | 'favorite' | 'low_stock' | 'expired' | 'archived'
+// `favorite_low_stock` is the current user's favorites that are empty or below their minimum quantity.
+export type InventoryStockPreset = 'all' | 'favorite' | 'low_stock' | 'favorite_low_stock' | 'expired' | 'archived'
 
 export type InventoryStockTableSorting = {
   id: string

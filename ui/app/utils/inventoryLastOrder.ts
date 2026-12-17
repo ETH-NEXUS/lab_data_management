@@ -4,7 +4,6 @@ import { formatDateTime } from '~/utils/dateTime'
 export type LastOrderField = {
   label: string
   value: string
-  wide?: boolean
 }
 
 // Same shape as the `t` function of vue-i18n, so the real one or a test stand-in can be passed.
@@ -21,17 +20,35 @@ type Translate = (key: string, params?: Record<string, unknown>) => string
  * - `0` when the amount or the factor is not a number
  */
 const getAmountInBaseUnits = (order: InventoryOrderListItem): number => {
-  const amountInBaseUnits = Number(order.amount) * Number(order.order_unit?.base_units_per_unit)
+  const amountInBaseUnits = Number(order.amount) * Number(order.order_unit.base_units_per_unit)
   return Number.isNaN(amountInBaseUnits) ? 0 : amountInBaseUnits
 }
 
 /**
+ * Returns the start of the calendar day of an order date, as a timestamp.
+ * The day is taken in the browser time zone, the same one the date is displayed in.
+ *
+ * Accepted data examples:
+ * - `'2026-12-16T19:29:43.512506'`
+ * - `'2026-12-16T08:00:00'`
+ *
+ * Returned data example:
+ * - the timestamp of Dec 16, 2026, 00:00 local time (the same number for both inputs)
+ */
+const getOrderDayTime = (orderDate: string): number => {
+  const date = new Date(orderDate)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+/**
  * Says whether `order` should replace `currentLastOrder` as the last order.
- * Later date wins; on the same date the larger quantity wins; if that is also equal, the larger id.
+ * Later day wins; on the same calendar day the larger quantity wins; if that is also equal, the larger id.
+ * The time of day is ignored on purpose: orders imported without a date all get the import time,
+ * which differs by milliseconds and says nothing about which order is newer.
  */
 const isLaterOrder = (order: InventoryOrderListItem, currentLastOrder: InventoryOrderListItem): boolean => {
-  const orderTime = new Date(order.order_date).getTime()
-  const currentTime = new Date(currentLastOrder.order_date).getTime()
+  const orderTime = getOrderDayTime(order.order_date)
+  const currentTime = getOrderDayTime(currentLastOrder.order_date)
   if (orderTime !== currentTime) {
     return orderTime > currentTime
   }
@@ -47,7 +64,7 @@ const isLaterOrder = (order: InventoryOrderListItem, currentLastOrder: Inventory
 
 /**
  * Finds the latest order by order date.
- * Imported orders of one material often share the same date. In that case the order with
+ * Imported orders of one material often share the same calendar day. In that case the order with
  * the larger quantity (compared in base units) wins, and if that is equal too, the larger id.
  *
  * Accepted data example:

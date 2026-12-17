@@ -17,6 +17,7 @@ describe('getPresetPropertyColumnId', () => {
   it('returns the column of the property each filtered list is filtered by', () => {
     expect(getPresetPropertyColumnId('expired')).toBe('expiryDate')
     expect(getPresetPropertyColumnId('low_stock')).toBe('inventoryStatus')
+    expect(getPresetPropertyColumnId('favorite_low_stock')).toBe('inventoryStatus')
     expect(getPresetPropertyColumnId('archived')).toBe('archivedAt')
   })
 
@@ -30,6 +31,7 @@ describe('getDefaultSortingForPreset', () => {
   it('sorts each filtered list by its property column, descending', () => {
     expect(getDefaultSortingForPreset('expired')).toEqual([{ id: 'expiryDate', desc: true }])
     expect(getDefaultSortingForPreset('low_stock')).toEqual([{ id: 'inventoryStatus', desc: true }])
+    expect(getDefaultSortingForPreset('favorite_low_stock')).toEqual([{ id: 'inventoryStatus', desc: true }])
     expect(getDefaultSortingForPreset('archived')).toEqual([{ id: 'archivedAt', desc: true }])
   })
 
@@ -50,6 +52,7 @@ describe('getColumnOrderForPreset', () => {
   it('puts the property column after the product name when nothing is saved', () => {
     expect(getColumnOrderForPreset('expired', [], {})).toEqual(['productName', 'expiryDate'])
     expect(getColumnOrderForPreset('low_stock', [], {})).toEqual(['productName', 'inventoryStatus'])
+    expect(getColumnOrderForPreset('favorite_low_stock', [], {})).toEqual(['productName', 'inventoryStatus'])
     expect(getColumnOrderForPreset('archived', [], {})).toEqual(['productName', 'archivedAt'])
   })
 

@@ -83,6 +83,16 @@ describe('findLastOrder', () => {
     expect(findLastOrder(orders)?.id).toBe(4)
   })
 
+  it('ignores the time of day: on the same calendar day the larger quantity wins', () => {
+    const orders = [
+      // Dates without a time zone are read as local time, so both are on the same local day.
+      buildOrder(1, '2026-12-16T08:00:00', { amount: '3.000000' }),
+      buildOrder(2, '2026-12-16T19:29:43.512', { amount: '1.000000' }),
+    ]
+
+    expect(findLastOrder(orders)?.id).toBe(1)
+  })
+
   it('compares same-date quantities in base units when the order units differ', () => {
     const orders = [
       // 1 carton = 10 tip boxes, which is less than 30 tip boxes.
