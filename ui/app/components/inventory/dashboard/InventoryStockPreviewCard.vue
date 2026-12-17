@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { formatNumericString, getStatusLabel } from '~/components/inventory/stock-table/inventory-stock-table.values'
 import type { InventoryStockListItem, InventoryStockPreset } from '~/types/inventory'
 import { formatDateTime } from '~/utils/dateTime'
@@ -11,10 +12,17 @@ type Props = {
   items: InventoryStockListItem[]
   isLoading: boolean
   hasError: boolean
+  // Shown instead of the general "no items found" text, e.g. "All your favorite items are in stock."
+  emptyMessage?: string
 }
 
 const props = defineProps<Props>()
 const { t } = useI18n()
+
+// Both low-stock lists mix empty and low items, so each row shows which one it is.
+const showsInventoryStatus = computed<boolean>(() => {
+  return props.preset === 'low_stock' || props.preset === 'favorite_low_stock'
+})
 
 const openPreset = (): void => {
   navigateTo(`/inventory/all?preset=${props.preset}`)
@@ -81,7 +89,7 @@ const getInventoryStatusColor = (stock: InventoryStockListItem): 'error' | 'warn
         {{ t('inventory.stock_workspace.error') }}
       </p>
       <p v-else-if="props.items.length === 0" class="text-sm text-slate-600">
-        {{ t('inventory.stock_workspace.empty') }}
+        {{ props.emptyMessage ?? t('inventory.stock_workspace.empty') }}
       </p>
       <template v-else>
         <button
@@ -97,12 +105,7 @@ const getInventoryStatusColor = (stock: InventoryStockListItem): 'error' | 'warn
             </p>
           </div>
           <div class="flex min-w-0 items-center gap-2">
-            <UBadge
-              v-if="props.preset === 'low_stock'"
-              :color="getInventoryStatusColor(stock)"
-              variant="soft"
-              size="xs"
-            >
+            <UBadge v-if="showsInventoryStatus" :color="getInventoryStatusColor(stock)" variant="soft" size="xs">
               {{ getStatusLabel(t, stock.inventory_status) }}
             </UBadge>
             <p class="max-w-28 truncate text-right text-xs text-slate-500">

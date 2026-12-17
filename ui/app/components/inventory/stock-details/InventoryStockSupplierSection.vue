@@ -10,6 +10,8 @@ type Props = {
   // Fields of the latest order of this material; empty when there are no orders.
   lastOrderFields: SupplierField[]
   isOrdersLoading: boolean
+  // True when the orders request failed, so "no orders" is not shown by mistake.
+  isOrdersError: boolean
 }
 
 const props = defineProps<Props>()
@@ -39,7 +41,10 @@ const { t } = useI18n()
     </p>
 
     <p v-if="props.isOrdersLoading" class="text-sm text-slate-500">
-      {{ t('inventory.stock_workspace.loading') }}
+      {{ t('inventory.stock_drawer.last_order.loading') }}
+    </p>
+    <p v-else-if="props.isOrdersError" class="text-sm text-slate-600">
+      {{ t('inventory.stock_drawer.last_order.load_failed') }}
     </p>
     <p v-else-if="props.lastOrderFields.length === 0" class="text-sm text-slate-600">
       {{ t('inventory.stock_drawer.last_order.none') }}

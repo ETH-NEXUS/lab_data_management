@@ -127,6 +127,7 @@ const {
         :fields="supplierFields"
         :last-order-fields="lastOrderFields"
         :is-orders-loading="ordersQuery.isPending.value"
+        :is-orders-error="ordersQuery.isError.value"
       />
 
       <InventoryStockUsageSection

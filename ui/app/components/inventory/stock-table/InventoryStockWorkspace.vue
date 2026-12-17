@@ -110,6 +110,10 @@ const workspaceTitle = computed<string>(() => {
     return t('inventory.page.actions.low_stock_items.title')
   }
 
+  if (effectivePreset.value === 'favorite_low_stock') {
+    return t('inventory.page.actions.favorite_low_stock_items.title')
+  }
+
   if (effectivePreset.value === 'expired') {
     return t('inventory.page.actions.expired_items.title')
   }
@@ -130,6 +134,10 @@ const workspaceDescription = computed<string>(() => {
     return t('inventory.page.actions.low_stock_items.description')
   }
 
+  if (effectivePreset.value === 'favorite_low_stock') {
+    return t('inventory.page.actions.favorite_low_stock_items.description')
+  }
+
   if (effectivePreset.value === 'expired') {
     return t('inventory.page.actions.expired_items.description')
   }
@@ -139,6 +147,11 @@ const workspaceDescription = computed<string>(() => {
   }
 
   return t('inventory.stock_workspace.description')
+})
+
+// Both low-stock lists show the order column, so an item can be reordered from the list.
+const isLowStockList = computed<boolean>(() => {
+  return effectivePreset.value === 'low_stock' || effectivePreset.value === 'favorite_low_stock'
 })
 
 const hasSelectedStock = computed<boolean>(() => {
@@ -209,7 +222,7 @@ const displayedColumnOrderState = computed<ColumnOrderState>(() => {
     stockTablePreferenceStore.columnVisibilityState,
   )
 
-  if (effectivePreset.value === 'low_stock') {
+  if (isLowStockList.value) {
     return placeOrderColumnAfterStatus(columnOrder)
   }
 
@@ -305,7 +318,7 @@ watch(
           :column-order-state="displayedColumnOrderState"
           :column-visibility-state="displayedColumnVisibilityState"
           :show-archived-at-column="effectivePreset === 'archived'"
-          :show-order-column="effectivePreset === 'low_stock'"
+          :show-order-column="isLowStockList"
           @pagination-change="updatePaginationState"
           @sorting-change="updateSortingState"
           @global-filter-change="updateGlobalFilterState"

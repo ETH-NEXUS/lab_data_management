@@ -28,6 +28,7 @@ type InventoryPreviewCard = {
   items: InventoryStockListItem[]
   isLoading: boolean
   hasError: boolean
+  emptyMessage?: string
 }
 
 type VisibleDashboardTile = {
@@ -50,6 +51,9 @@ const visibleDashboardTileKeys = computed<Set<string>>(() => {
 const isExpiredTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('expired_items'))
 const isFavoriteTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('favorite_items'))
 const isLowStockTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('low_stock_items'))
+const isFavoriteLowStockTileVisible = computed<boolean>(() =>
+  visibleDashboardTileKeys.value.has('favorite_out_of_stock'),
+)
 const isArchivedTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('archived_items'))
 const isProjectUsageTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('harvest_project_usages'))
 const isExperimentUsageTileVisible = computed<boolean>(() =>
@@ -84,6 +88,16 @@ const lowStockQueryParams = computed<InventoryStockPageQueryParams>(() => ({
 }))
 const lowStocksQuery = useInventoryStockPageQuery(lowStockQueryParams, isLowStockTileVisible)
 const lowStocks = computed<InventoryStockListItem[]>(() => lowStocksQuery.data.value?.results ?? [])
+const favoriteLowStockQueryParams = computed<InventoryStockPageQueryParams>(() => ({
+  preset: 'favorite_low_stock',
+  page: 1,
+  pageSize: 5,
+  search: '',
+  // Empty items first, then low ones.
+  sorting: [{ id: 'inventoryStatus', desc: true }],
+}))
+const favoriteLowStocksQuery = useInventoryStockPageQuery(favoriteLowStockQueryParams, isFavoriteLowStockTileVisible)
+const favoriteLowStocks = computed<InventoryStockListItem[]>(() => favoriteLowStocksQuery.data.value?.results ?? [])
 const archivedStockQueryParams = computed<InventoryStockPageQueryParams>(() => ({
   preset: 'archived',
   page: 1,
@@ -135,6 +149,17 @@ const previewCards = computed<InventoryPreviewCard[]>(() => [
     items: lowStocks.value,
     isLoading: lowStocksQuery.isPending.value,
     hasError: Boolean(lowStocksQuery.error.value),
+  },
+  {
+    id: 'favorite_out_of_stock',
+    title: t('inventory.page.actions.favorite_low_stock_items.title'),
+    description: t('inventory.page.actions.favorite_low_stock_items.description'),
+    icon: 'i-heroicons-bell-alert',
+    preset: 'favorite_low_stock',
+    items: favoriteLowStocks.value,
+    isLoading: favoriteLowStocksQuery.isPending.value,
+    hasError: Boolean(favoriteLowStocksQuery.error.value),
+    emptyMessage: t('inventory.page.actions.favorite_low_stock_items.empty'),
   },
   {
     id: 'archived_items',
@@ -196,6 +221,7 @@ const visibleDashboardTiles = computed<VisibleDashboardTile[]>(() => {
           :items="tile.previewCard.items"
           :is-loading="tile.previewCard.isLoading"
           :has-error="tile.previewCard.hasError"
+          :empty-message="tile.previewCard.emptyMessage"
         />
 
         <InventoryRecentActivitiesCard v-if="tile.key === 'recent_activities'" />
