@@ -171,6 +171,28 @@ class ImportedOrderTests(TestCase):
         stock = InventoryStock.objects.get()
         self.assertEqual(stock.notes, "1 open box\nWho ordered: SFH; Project: Focal Biosciences")
 
+    def test_project_of_a_row_with_an_order_also_goes_into_the_stock_notes(self):
+        project = Project.objects.create(name="2026_snl_riniker_kinaseselectivity")
+        rows = [
+            make_row(
+                "Prime Tips",
+                order_status="product arrived",
+                who="AG",
+                project="2026_snl_riniker_kinaseselectivity",
+                order_date="20.11.2026",
+                notes="1 open box",
+            )
+        ]
+
+        self._import_rows(rows)
+        self._import_rows(rows)
+
+        stock = InventoryStock.objects.get()
+        order = Order.objects.get()
+        self.assertEqual(stock.notes, "1 open box\nProject: 2026_snl_riniker_kinaseselectivity")
+        self.assertEqual(order.project, project)
+        self.assertEqual(order.notes, "1 open box\nWho ordered: AG")
+
     def test_order_without_date_gets_the_import_date_and_keeps_it(self):
         rows = [make_row("Gloves", order_status="product arrived", who="DK")]
 

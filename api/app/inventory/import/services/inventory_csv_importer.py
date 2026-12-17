@@ -180,10 +180,14 @@ def import_inventory_row(row, unit_plan, import_state, report):
         import_state["sector_ids"].add(sector.id)
 
     has_order = order_status_raw is not None
-    if not has_order:
+    if has_order:
+        # The project says who the material is kept for, so it always goes into
+        # the stock notes, also when the order of this row gets the project.
+        stock_notes = merge_notes(notes, describe_order_origin(None, assigned_project_name))
+    else:
         # Without an order status the row is not an order (often a reservation
         # for a project): the texts are kept in the stock notes instead.
-        notes = merge_notes(notes, describe_order_origin(who_ordered, assigned_project_name))
+        stock_notes = merge_notes(notes, describe_order_origin(who_ordered, assigned_project_name))
 
     stock = save_stock_entry(
         material=material,
@@ -193,7 +197,7 @@ def import_inventory_row(row, unit_plan, import_state, report):
         minimum_quantity=minimum_amount,
         lot_number=lot_number,
         expiry_date=expiry_date,
-        notes=notes,
+        notes=stock_notes,
         stock_ids_of_this_import=import_state["stock_ids"],
     )
 
