@@ -474,15 +474,15 @@ class InventoryStockMultiSectorTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 10)
+        self.assertEqual(len(response.data), 11)
         self.assertEqual(
-            sum(preference["is_visible"] for preference in response.data), 6
+            sum(preference["is_visible"] for preference in response.data), 7
         )
         self.assertEqual(
             InventoryDashboardTilePreference.objects.filter(
                 user=self.first_user
             ).count(),
-            10,
+            11,
         )
 
     def test_dashboard_tile_preferences_are_saved_per_user(self):
@@ -514,7 +514,7 @@ class InventoryStockMultiSectorTests(APITestCase):
 
         self.assertEqual(second_user_response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            sum(preference["is_visible"] for preference in second_user_response.data), 6
+            sum(preference["is_visible"] for preference in second_user_response.data), 7
         )
 
     def test_dashboard_tile_preferences_allow_an_empty_selection(self):
