@@ -8,6 +8,7 @@ import type {
 } from '~/types/inventory'
 import { formatDateTime } from '~/utils/dateTime'
 import { buildLastOrderFields } from '~/utils/inventoryLastOrder'
+import { buildInventoryStockPackagingLabel } from '~/utils/inventoryStockPackagingLabel'
 
 type DrawerField = {
   label: string
@@ -177,7 +178,17 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
       return t('inventory.stock_drawer.values.none')
     }
 
-    return `${toDisplayValue(formatDecimalForDisplay(props.stock.quantity))} ${stockUnitLabel.value}`.trim()
+    const quantityText =
+      `${toDisplayValue(formatDecimalForDisplay(props.stock.quantity))} ${stockUnitLabel.value}`.trim()
+
+    // Empty until the material is loaded, and for materials without a package unit.
+    const packagingLabel = buildInventoryStockPackagingLabel(
+      props.stock.quantity,
+      props.stock.stock_unit,
+      props.materialDetail?.units ?? [],
+    )
+
+    return packagingLabel === '' ? quantityText : `${quantityText} · ${packagingLabel}`
   })
 
   const minimumQuantityLabel = computed<string>(() => {

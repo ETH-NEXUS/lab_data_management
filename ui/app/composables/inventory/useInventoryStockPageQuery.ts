@@ -24,7 +24,9 @@ const getStockEndpointForPreset = (preset: InventoryStockPreset): string => {
     return `${INVENTORY_STOCKS_ENDPOINT}favorites/`
   }
 
-  if (preset === 'low_stock') {
+  // The favorite low-stock list is the low-stock list narrowed by a query
+  // parameter (see fetchInventoryStockPage), so both use the same endpoint.
+  if (preset === 'low_stock' || preset === 'favorite_low_stock') {
     return `${INVENTORY_STOCKS_ENDPOINT}low_stock/`
   }
 
@@ -54,6 +56,10 @@ const fetchInventoryStockPage = async (
 
   if (params.search.trim() !== '') {
     requestParams.search = params.search.trim()
+  }
+
+  if (params.preset === 'favorite_low_stock') {
+    requestParams.is_favorite = 'true'
   }
 
   if (params.deviceTypeId && params.deviceTypeId > 0) {
