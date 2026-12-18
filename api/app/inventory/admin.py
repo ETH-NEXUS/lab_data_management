@@ -264,7 +264,6 @@ class MaterialMasterAdmin(admin.ModelAdmin):
         "manufacturer_catalog_number",
         "vendor_catalog_number",
         "serial_number",
-        "order_number",
         "description",
         "brand__name",
         "manufacturer__name",
@@ -313,7 +312,6 @@ class MaterialMasterAdmin(admin.ModelAdmin):
                     "manufacturer_catalog_number",
                     "vendor_catalog_number",
                     "serial_number",
-                    "order_number",
                 )
             },
         ),

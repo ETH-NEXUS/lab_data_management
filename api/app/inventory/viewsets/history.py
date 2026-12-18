@@ -55,6 +55,8 @@ class InventoryChangeRecordViewSet(viewsets.ReadOnlyModelViewSet):
             "material_usage__inventory_stock__sector__room",
             "material_usage__inventory_stock__stock_unit",
             "material_usage__inventory_stock__stock_unit__unit",
+            "material_usage__inventory_stock__project",
+            "inventory_stock__project",
             "material_usage__usage_unit",
             "material_usage__usage_unit__unit",
             "project",
