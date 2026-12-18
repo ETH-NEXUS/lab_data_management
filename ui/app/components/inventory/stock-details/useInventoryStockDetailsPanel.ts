@@ -9,6 +9,7 @@ import type {
 import { formatDateTime } from '~/utils/dateTime'
 import { buildLastOrderFields } from '~/utils/inventoryLastOrder'
 import { buildInventoryStockPackagingLabel } from '~/utils/inventoryStockPackagingLabel'
+import { getStockProjectName } from '~/utils/inventoryStockProject'
 
 type DrawerField = {
   label: string
@@ -301,6 +302,11 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
       {
         label: t('inventory.stock_drawer.fields.expiry_date'),
         value: stock.expiry_date ? stock.expiry_date : t('inventory.stock_drawer.values.none'),
+      },
+      {
+        label: t('inventory.stock_drawer.fields.project'),
+        value: toDisplayValue(getStockProjectName(stock)),
+        wide: true,
       },
       {
         label: t('inventory.stock_drawer.fields.notes'),
