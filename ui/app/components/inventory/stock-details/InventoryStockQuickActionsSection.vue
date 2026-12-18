@@ -11,6 +11,8 @@ import InventoryStockQuickAdjustPanel from '~/components/inventory/stock-details
 import InventoryStockQuantityChangePanel from '~/components/inventory/stock-details/InventoryStockQuantityChangePanel.vue'
 import InventoryStockQuickActionsBar from '~/components/inventory/stock-details/InventoryStockQuickActionsBar.vue'
 import InventoryStockRecordUsagePanel from '~/components/inventory/stock-details/InventoryStockRecordUsagePanel.vue'
+import InventoryStockProjectPanel from '~/components/inventory/stock-project/InventoryStockProjectPanel.vue'
+import { useInventoryStockProjectEdit } from '~/components/inventory/stock-project/useInventoryStockProjectEdit'
 import { useInventoryStockStore } from '~/stores/inventory/InventoryStock'
 import { useInventoryMaterialQuery } from '~/composables/inventory/useInventoryMaterialQuery'
 import { useInventoryStockMoveItem } from '~/components/inventory/stock-details/useInventoryStockMoveItem'
@@ -81,6 +83,16 @@ const {
   saveMove,
 } = useInventoryStockMoveItem(props)
 
+const {
+  isEditingProject,
+  isSavingProject,
+  selectedProjectId: selectedStockProjectId,
+  isProjectSaveDisabled,
+  openProjectMode,
+  cancelProjectMode,
+  saveProject,
+} = useInventoryStockProjectEdit(props)
+
 const recordUsageProps = {
   get open() {
     return props.open
@@ -135,13 +147,14 @@ const saveQuantityChangeAndClose = async (): Promise<void> => {
 }
 
 // Beside the table the panel stays open while another row is selected. The "Adjust stock",
-// "Move item" and "Record usage" forms hold values typed for one stock entry, so an open form
+// "Move item", "Project" and "Record usage" forms hold values typed for one stock entry, so an open form
 // is closed when the entry changes: otherwise they could be saved into the newly selected one.
 watch(
   () => props.stock?.id,
   () => {
     cancelEditMode()
     cancelMoveMode()
+    cancelProjectMode()
     cancelUsageMode()
   },
 )
@@ -251,12 +264,14 @@ const restoreItem = async (): Promise<void> => {
       :is-archived-view="isArchivedView"
       :is-editing-stock="isEditingStock"
       :is-moving-stock="isMovingStock"
+      :is-editing-project="isEditingProject"
       :is-recording-usage="isRecordingUsage"
       :is-toggling-favorite="isTogglingFavorite"
       :is-archiving-stock="isArchivingStock"
       :is-restoring-stock="isRestoringStock"
       @adjust-stock="openAdjustMode"
       @move-item="openMoveMode"
+      @set-project="openProjectMode"
       @record-usage="openUsageMode"
       @order-item="emit('order-item')"
       @toggle-favorite="toggleFavorite"
@@ -342,6 +357,16 @@ const restoreItem = async (): Promise<void> => {
       @update:selected-sector-ids="selectedSectorIds = $event"
       @cancel="cancelMoveMode"
       @save="saveMove"
+    />
+
+    <InventoryStockProjectPanel
+      :open="isEditingProject"
+      :is-saving-project="isSavingProject"
+      :selected-project-id="selectedStockProjectId"
+      :is-project-save-disabled="isProjectSaveDisabled"
+      @update:selected-project-id="selectedStockProjectId = $event"
+      @cancel="cancelProjectMode"
+      @save="saveProject"
     />
 
     <InventoryStockRecordUsagePanel

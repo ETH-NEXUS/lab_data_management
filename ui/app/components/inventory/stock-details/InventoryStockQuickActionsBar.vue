@@ -4,6 +4,7 @@ type Props = {
   isArchivedView: boolean
   isEditingStock: boolean
   isMovingStock: boolean
+  isEditingProject: boolean
   isRecordingUsage: boolean
   isTogglingFavorite: boolean
   isArchivingStock: boolean
@@ -17,6 +18,7 @@ const emit = defineEmits<{
     e:
       | 'adjust-stock'
       | 'move-item'
+      | 'set-project'
       | 'record-usage'
       | 'order-item'
       | 'toggle-favorite'
@@ -48,6 +50,14 @@ const { t } = useI18n()
         :label="t('inventory.stock_drawer.actions.move_item')"
         :disabled="props.isMovingStock"
         @click="emit('move-item')"
+      />
+      <UButton
+        color="neutral"
+        variant="soft"
+        size="xs"
+        :label="t('inventory.stock_drawer.actions.set_project')"
+        :disabled="props.isEditingProject"
+        @click="emit('set-project')"
       />
       <UButton
         color="neutral"
