@@ -214,7 +214,7 @@ class ImportReportTests(TestCase):
         self.assertIn("Written: 5 materials, 5 stock entries, 2 orders, 1 rooms, 3 sectors", text)
         self.assertIn("5 equal, 1 'out of stock' (Total Pieces is 0), 0 different", text)
         self.assertIn("  DK: 2 orders", text)
-        self.assertIn("  Ruef: 1 orders", text)
+        self.assertIn("  Ruef: 1 rows", text)
         self.assertIn("  row 3: no sector: stored in sector 'unsorted'", text)
         self.assertEqual(InventoryStock.objects.count(), 5)
 

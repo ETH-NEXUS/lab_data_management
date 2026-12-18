@@ -171,7 +171,7 @@ class ImportedOrderTests(TestCase):
         stock = InventoryStock.objects.get()
         self.assertEqual(stock.notes, "1 open box\nWho ordered: SFH; Project: Focal Biosciences")
 
-    def test_project_of_a_row_with_an_order_also_goes_into_the_stock_notes(self):
+    def test_project_of_a_row_with_an_order_also_goes_to_the_stock_entry(self):
         project = Project.objects.create(name="2026_snl_riniker_kinaseselectivity")
         rows = [
             make_row(
@@ -189,7 +189,9 @@ class ImportedOrderTests(TestCase):
 
         stock = InventoryStock.objects.get()
         order = Order.objects.get()
-        self.assertEqual(stock.notes, "1 open box\nProject: 2026_snl_riniker_kinaseselectivity")
+        # The project is stored in the field of the stock entry, not in its notes.
+        self.assertEqual(stock.project, project)
+        self.assertEqual(stock.notes, "1 open box")
         self.assertEqual(order.project, project)
         self.assertEqual(order.notes, "1 open box\nWho ordered: AG")
 
