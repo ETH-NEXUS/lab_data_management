@@ -349,6 +349,7 @@ watch(
         :open="hasSelectedStock"
         :stock="selectedStock"
         @close="closeStockDetails"
+        @select-stock="setSelectedStockId"
         @order-item="openOrderModalForSelectedStock"
       />
     </div>

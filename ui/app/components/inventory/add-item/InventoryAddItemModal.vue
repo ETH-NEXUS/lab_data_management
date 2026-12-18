@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import InventoryAddItemLinkedOrder from './InventoryAddItemLinkedOrder.vue'
 import InventoryAddItemValidationSection from './InventoryAddItemValidationSection.vue'
 import { useInventoryAddItemForm } from './useInventoryAddItemForm'
 
@@ -51,6 +52,8 @@ const {
   isSaveDisabled,
   isSubmitting,
   isSelectedMaterialReagent,
+  linkedSourceOrderId,
+  linkedSourceOrder,
   requestOrderPrefill,
   setReagentSafetyDataSheet,
   submitForm,
@@ -190,6 +193,8 @@ const onSafetyDataSheetChange = (event: Event): void => {
             </div>
           </div>
         </section>
+
+        <InventoryAddItemLinkedOrder :linked-order-id="linkedSourceOrderId" :linked-order="linkedSourceOrder" />
 
         <section class="space-y-3">
           <p class="text-sm font-semibold text-slate-800">Stock fields</p>
@@ -407,15 +412,6 @@ const onSafetyDataSheetChange = (event: Event): void => {
                   <label class="block text-sm font-medium text-slate-700">Serial number</label>
                   <input
                     v-model="formState.additionalSerialNumber"
-                    type="text"
-                    class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-                  />
-                </div>
-
-                <div class="space-y-1">
-                  <label class="block text-sm font-medium text-slate-700">Order number</label>
-                  <input
-                    v-model="formState.additionalOrderNumber"
                     type="text"
                     class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
                   />
