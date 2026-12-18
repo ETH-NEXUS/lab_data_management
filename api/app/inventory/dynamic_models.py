@@ -1,6 +1,7 @@
 from django.db import models
 from core.models import Project, Experiment
 from .static_models import MaterialMaster, MaterialUnit
+from .material_unit_check import check_unit_belongs_to_material
 from django.contrib.auth.models import User
 
 """
@@ -233,6 +234,12 @@ class InventoryStock(models.Model):
     def __str__(self):
         return f"{self.material} @ {self.sector}"
 
+    def clean(self):
+        super().clean()
+        # A missing material or unit is already reported by the field itself.
+        if self.material_id is not None and self.stock_unit_id is not None:
+            check_unit_belongs_to_material(self.stock_unit, self.material_id, "stock_unit")
+
     @property
     def quantity_in_base_units(self):
         """
@@ -353,6 +360,12 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order: {self.material}"
+
+    def clean(self):
+        super().clean()
+        # A missing material or unit is already reported by the field itself.
+        if self.material_id is not None and self.order_unit_id is not None:
+            check_unit_belongs_to_material(self.order_unit, self.material_id, "order_unit")
 
 
 class MaterialUsage(models.Model):

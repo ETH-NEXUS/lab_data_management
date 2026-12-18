@@ -1,6 +1,6 @@
 from django.apps import AppConfig
 
 
-class HarvestConfig(AppConfig):
+class KimaiConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "harvest"
+    name = "kimai"

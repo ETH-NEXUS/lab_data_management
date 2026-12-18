@@ -21,6 +21,7 @@ from inventory.history_models import InventoryChangeRecord
 from inventory.static_models import MaterialMaster, MaterialUnit
 from inventory.serializers.room_labels import build_room_label
 from inventory.serializers.shared_serializers import UserSummarySerializer
+from inventory.serializers.unit_material_validation import validate_unit_belongs_to_material
 from inventory.serializers.static_models_serializers import (
     MaterialMasterListSerializer,
     MaterialMasterDetailSerializer,
@@ -396,6 +397,8 @@ class InventoryStockDetailSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        validate_unit_belongs_to_material(attrs, self.instance, "stock_unit", "stock_unit_id")
+
         sector_list = attrs.get("sector_ids")
         primary_sector = attrs.get("sector")
 
@@ -573,6 +576,10 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")
+
+    def validate(self, attrs):
+        validate_unit_belongs_to_material(attrs, self.instance, "order_unit", "order_unit_id")
+        return attrs
 
     def get_status_label(self, obj):
         return obj.get_status_display()
