@@ -57,7 +57,7 @@ urlpatterns = [
     path("api/mapping_preview/", MappingPreviewView.as_view()),
     path("api/version/", VersionView.as_view()),
     re_path(r"^docs/(?P<uri>.*)$", DocsView.as_view(), name="docs"),
-    path("api/harvest/", include("harvest.urls")),
+    path("api/kimai/", include("kimai.urls")),
     path("api/analysis/", include("analysis.urls")),
     path("api/plate_calculations/", include("plate_calculations.urls")),
     re_path(
