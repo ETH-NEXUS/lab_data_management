@@ -336,6 +336,8 @@ export type CreateInventoryStockPayload = {
   quantity: string
   minimum_quantity: string
   source_order_id?: number | null
+  // Project the stock entry is kept for, e.g. `4`. `null` removes the project.
+  project_id?: number | null
   lot_number?: string | null
   expiry_date?: string | null
   notes?: string | null

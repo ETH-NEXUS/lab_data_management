@@ -25,6 +25,8 @@ export type AddItemFormState = {
   minimumQuantity: string
   lotNumber: string
   expiryDate: string
+  // Project the new stock entry is kept for, e.g. `'4'`. `''` = no project.
+  projectId: string
   notes: string
 }
 
@@ -32,7 +34,7 @@ export type AddItemFormState = {
  * Builds empty draft values for the add-item stock form.
  *
  * Returned data example:
- * - `{ itemTypeId: '', materialId: '', roomId: '', sectorIds: [], reagentStorageTemperature: '', reagentSafetyDataSheet: null, additionalBrandId: '', additionalDefaultCost: '', additionalManufacturerId: '', additionalVendorId: '', additionalManufacturerCatalogNumber: '', additionalVendorCatalogNumber: '', additionalCapacityValue: '', additionalCapacityUnit: '', additionalDescription: '', additionalSerialNumber: '', additionalLifetimeDays: '', additionalIsActive: '', stockUnitId: '', quantity: '', minimumQuantity: '', lotNumber: '', expiryDate: '', notes: '' }`
+ * - `{ itemTypeId: '', materialId: '', roomId: '', sectorIds: [], reagentStorageTemperature: '', reagentSafetyDataSheet: null, additionalBrandId: '', additionalDefaultCost: '', additionalManufacturerId: '', additionalVendorId: '', additionalManufacturerCatalogNumber: '', additionalVendorCatalogNumber: '', additionalCapacityValue: '', additionalCapacityUnit: '', additionalDescription: '', additionalSerialNumber: '', additionalLifetimeDays: '', additionalIsActive: '', stockUnitId: '', quantity: '', minimumQuantity: '', lotNumber: '', expiryDate: '', projectId: '', notes: '' }`
  */
 export const buildInitialFormState = (): AddItemFormState => ({
   itemTypeId: '',
@@ -58,6 +60,7 @@ export const buildInitialFormState = (): AddItemFormState => ({
   minimumQuantity: '',
   lotNumber: '',
   expiryDate: '',
+  projectId: '',
   notes: '',
 })
 

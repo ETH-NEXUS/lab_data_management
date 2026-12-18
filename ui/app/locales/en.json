@@ -886,6 +886,7 @@
         "close": "Close details",
         "adjust_stock": "Adjust stock",
         "move_item": "Move item",
+        "set_project": "Set project",
         "order": "Order",
         "safety_data_sheet": "Safety data sheet"
       },
@@ -983,6 +984,12 @@
         },
         "empty": "No usages found."
       }
+    },
+    "stock_project": {
+      "no_project": "No project",
+      "loading_projects": "Loading projects...",
+      "entry_hint": "The project applies to this stock entry only, not to the other entries of the item.",
+      "check_in_hint": "Optional. Filled in from the order when it has a project."
     },
     "add_item": {
       "prefill": {

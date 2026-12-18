@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import InventoryAddItemLinkedOrder from './InventoryAddItemLinkedOrder.vue'
 import InventoryAddItemValidationSection from './InventoryAddItemValidationSection.vue'
+import InventoryStockProjectSelect from '~/components/inventory/stock-project/InventoryStockProjectSelect.vue'
 import { useInventoryAddItemForm } from './useInventoryAddItemForm'
 
 type Props = {
@@ -548,6 +549,14 @@ const onSafetyDataSheetChange = (event: Event): void => {
                 type="date"
                 class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
               />
+            </div>
+
+            <div class="space-y-1 sm:col-span-2">
+              <label class="block text-sm font-medium text-slate-700">
+                {{ t('inventory.stock_drawer.fields.project') }}
+              </label>
+              <InventoryStockProjectSelect v-model="formState.projectId" :disabled="isSubmitting" />
+              <p class="text-xs text-slate-500">{{ t('inventory.stock_project.check_in_hint') }}</p>
             </div>
 
             <div class="space-y-1 sm:col-span-2">

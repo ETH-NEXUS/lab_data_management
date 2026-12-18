@@ -12,7 +12,7 @@ from inventory.static_models import (
     Vendor,
 )
 from ..utils.dates import parse_flexible_date
-from ..utils.lookups import get_or_create_named
+from ..utils.lookups import find_project_by_name, get_or_create_named
 from ..utils.materials import get_or_create_material_master
 from ..utils.order_notes import describe_order_origin
 from ..utils.parsing import (
@@ -33,6 +33,7 @@ from .locations import save_location
 from .material_units import save_material_units
 from .orders import save_order_for_stock
 from .stock_entries import save_stock_entry
+from .stock_projects import save_stock_project
 
 
 def _detect_csv_encoding(csv_path):
@@ -179,15 +180,20 @@ def import_inventory_row(row, unit_plan, import_state, report):
     for sector in [location["sector"]] + location["additional_sectors"]:
         import_state["sector_ids"].add(sector.id)
 
+    # The project says who the material is kept for, so it belongs to the stock
+    # entry (also when the order of this row gets the same project). A project
+    # that exists in the app is stored in the field of the stock entry; only a
+    # name without a project is kept as text in the stock notes.
+    stock_project = find_project_by_name(assigned_project_name)
+    project_text_for_notes = None if stock_project else assigned_project_name
+
     has_order = order_status_raw is not None
     if has_order:
-        # The project says who the material is kept for, so it always goes into
-        # the stock notes, also when the order of this row gets the project.
-        stock_notes = merge_notes(notes, describe_order_origin(None, assigned_project_name))
+        stock_notes = merge_notes(notes, describe_order_origin(None, project_text_for_notes))
     else:
         # Without an order status the row is not an order (often a reservation
-        # for a project): the texts are kept in the stock notes instead.
-        stock_notes = merge_notes(notes, describe_order_origin(who_ordered, assigned_project_name))
+        # for a project): "Who Ordered" is kept in the stock notes instead.
+        stock_notes = merge_notes(notes, describe_order_origin(who_ordered, project_text_for_notes))
 
     stock = save_stock_entry(
         material=material,
@@ -212,6 +218,23 @@ def import_inventory_row(row, unit_plan, import_state, report):
             f"same material, place, lot and expiry as row {first_excel_row}: added to that stock entry",
         )
 
+    if stock_project is not None:
+        project_was_stored = save_stock_project(stock, stock_project)
+        if not project_was_stored:
+            stock.notes = merge_notes(stock.notes, describe_order_origin(None, assigned_project_name))
+            stock.save(update_fields=["notes", "updated_at"])
+            add_row_to_check(
+                report,
+                excel_row,
+                (
+                    f"project '{assigned_project_name}' was kept in the stock notes: "
+                    f"the stock entry already has the project '{stock.project.name}'"
+                ),
+            )
+
+    if assigned_project_name and stock_project is None:
+        count_unknown_value(report["unknown_projects"], assigned_project_name)
+
     if has_order:
         order = save_order_for_stock(
             stock=stock,
@@ -227,8 +250,6 @@ def import_inventory_row(row, unit_plan, import_state, report):
 
         if who_ordered and order.who_ordered is None:
             count_unknown_value(report["unknown_users"], who_ordered)
-        if assigned_project_name and order.project is None:
-            count_unknown_value(report["unknown_projects"], assigned_project_name)
 
 
 def import_inventory_csv(csv_path):
