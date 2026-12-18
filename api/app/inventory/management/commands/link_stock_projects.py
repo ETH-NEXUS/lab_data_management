@@ -14,6 +14,7 @@ class Command(BaseCommand):
         "The inventory import kept the Excel text of 'Assigned Project' in the stock notes "
         "('Project: Ruef'). For every such text that names a project of the app, this command "
         "sets the project of the stock entry and removes only that text from the notes. "
+        "Notes that hold 'Project: ' in another form are listed and left unchanged. "
         "A text is matched to the project with the same name (upper/lower case is ignored); "
         "other texts can be given as pairs TEXT=PROJECT NAME. "
         "Example: link_stock_projects --dry-run \"Aceto=2026_snl_aceto_cloneorder\""
@@ -38,15 +39,19 @@ class Command(BaseCommand):
         filled_lines = []
         unknown_text_counts = {}
         skipped_lines = []
+        not_recognized_lines = []
 
         stocks = InventoryStock.objects.filter(notes__contains="Project: ").select_related("material", "project")
         for stock in stocks.order_by("id"):
+            stock_label = f"stock entry {stock.id} ({stock.material.product_name})"
+
             project_texts = find_project_texts(stock.notes)
             if not project_texts:
-                # "Project: " is there, but not as the note line of the import.
+                # "Project: " is there, but not as the note line of the import, e.g.
+                # "Order #130: Who ordered: AG; Project: Ruef" from a check-in of an order.
+                # Such notes are only listed, so they can be corrected by hand.
+                not_recognized_lines.append(f"{stock_label}: notes {stock.notes!r}")
                 continue
-
-            stock_label = f"stock entry {stock.id} ({stock.material.product_name})"
 
             if stock.project is not None:
                 skipped_lines.append(f"{stock_label}: already has the project '{stock.project.name}'")
@@ -92,6 +97,13 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Skipped (nothing changed): {len(skipped_lines)} stock entries")
         for line in skipped_lines:
+            self.stdout.write(f"  {line}")
+
+        self.stdout.write(
+            f"'Project: ' in the notes, but not as the line of the import (nothing changed): "
+            f"{len(not_recognized_lines)} stock entries"
+        )
+        for line in not_recognized_lines:
             self.stdout.write(f"  {line}")
 
         if options["dry_run"]:

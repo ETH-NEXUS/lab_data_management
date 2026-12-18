@@ -183,6 +183,22 @@ class LinkStockProjectsTests(TestCase):
         self.assertEqual(stock.notes, "ask about Project: Ruef first")
         self.assertIn("Filled: 0 stock entries", output)
 
+    def test_notes_without_the_import_line_are_listed(self):
+        # A check-in of an order puts "Order #<id>: " in front of the notes of the order.
+        stock = self._create_stock("Order #130: Who ordered: AG; Project: Ruef")
+        self._create_stock("1 open box")
+
+        output = self._run()
+
+        stock.refresh_from_db()
+        self.assertIsNone(stock.project)
+        self.assertEqual(stock.notes, "Order #130: Who ordered: AG; Project: Ruef")
+        self.assertIn("but not as the line of the import (nothing changed): 1 stock entries", output)
+        self.assertIn(
+            f"stock entry {stock.id} (Filter tips): notes 'Order #130: Who ordered: AG; Project: Ruef'",
+            output,
+        )
+
     def test_dry_run_changes_nothing_and_shows_what_would_change(self):
         stock = self._create_stock("1 open\nProject: Ruef")
 
