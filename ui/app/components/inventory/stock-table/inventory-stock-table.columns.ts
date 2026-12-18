@@ -146,6 +146,16 @@ export const createInventoryStockTableColumns = (
       enableColumnFilter: true,
       size: 150,
     },
+    // The project of the stock entry itself (not of its order). The server sorts it
+    // with the entries without a project last.
+    {
+      id: 'project',
+      accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'project', t),
+      header: t('inventory.stock_table.columns.project'),
+      enableSorting: true,
+      enableColumnFilter: true,
+      size: 170,
+    },
     {
       id: 'deviceType',
       accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'deviceType', t),

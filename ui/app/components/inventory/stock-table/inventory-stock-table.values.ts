@@ -1,4 +1,5 @@
 import type { InventoryStockListItem, InventoryStockPreset } from '~/types/inventory'
+import { getStockProjectName } from '~/utils/inventoryStockProject'
 
 export type TranslateFn = (key: string, named?: Record<string, unknown>) => string
 
@@ -145,6 +146,12 @@ export const getInventoryStockTableSortValue = (
 
   if (columnId === 'location') {
     return toLabel(stock.location_label, t('inventory.stock_table.values.unknown_location'))
+  }
+
+  // Accepted data example: `{ project: { id: 4, name: 'Aceto' } }`
+  // Returned data example: `'Aceto'`
+  if (columnId === 'project') {
+    return toLabel(getStockProjectName(stock), t('inventory.stock_table.values.none'))
   }
 
   if (columnId === 'deviceType') {

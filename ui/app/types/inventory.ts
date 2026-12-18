@@ -175,6 +175,8 @@ export type InventoryStockListItem = {
   archived_at: string | null
   notes: string | null
   source_order: InventoryOrderSourceSummary | null
+  // The project of the stock entry itself, e.g. `{ id: 4, name: 'Aceto' }`. Not the project of `source_order`.
+  project: InventoryProjectSummary | null
   location_label: string | null
   stock_label: string | null
   is_low_stock: boolean
