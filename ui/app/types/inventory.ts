@@ -133,7 +133,6 @@ export type InventoryMaterialListItem = {
   description: string | null
   lifetime_days: number | null
   serial_number: string | null
-  order_number: string | null
   is_active: boolean
 }
 
@@ -323,7 +322,6 @@ export type CreateInventoryMaterialPayload = {
   default_cost?: string | null
   lifetime_days?: number | null
   serial_number?: string | null
-  order_number?: string | null
   is_active?: boolean
 }
 
