@@ -5,14 +5,14 @@ import type { Plate } from '~/types/lab'
  * Project model used in list/detail queries.
  *
  * Data example:
- * - `{ id: 5, name: 'Screening 2026', experiments: [{ id: 21, name: 'Dose response', project: 5, available_measurement_labels: [], details: { d: 384, project_id: 5, measurement_labels: [], measurement_timestamps: {}, stats: {}, overall_stats: {} }, plates: [] }], description: 'Primary screen', harvest_id: 42, harvest_notes: 'Synced from Harvest', plates: [] }`
+ * - `{ id: 5, name: 'Screening 2026', experiments: [{ id: 21, name: 'Dose response', project: 5, available_measurement_labels: [], details: { d: 384, project_id: 5, measurement_labels: [], measurement_timestamps: {}, stats: {}, overall_stats: {} }, plates: [] }], description: 'Primary screen', kimai_id: 42, kimai_notes: 'Synced from Kimai', plates: [] }`
  */
 export type Project = {
   id: number
   name: string
   description?: string | null
-  harvest_id?: number | null
-  harvest_notes?: string | null
+  kimai_id?: number | null
+  kimai_notes?: string | null
   created_at?: Date | string | null
   experiments: Experiment[]
   plates?: Plate[]
@@ -38,13 +38,13 @@ export type ProjectPayload = {
  * Request payload for creating a project.
  *
  * Accepted payload examples:
- * - `{ name: 'Screening 2026', harvest_id: 42, harvest_notes: 'Imported from Harvest' }`
- * - `{ name: 'Manual project', harvest_id: null, harvest_notes: null }`
+ * - `{ name: 'Screening 2026', kimai_id: 42, kimai_notes: 'Imported from Kimai' }`
+ * - `{ name: 'Manual project', kimai_id: null, kimai_notes: null }`
  */
 export type CreateProjectPayload = {
   name: string
-  harvest_id?: number | null
-  harvest_notes?: string | null
+  kimai_id?: number | null
+  kimai_notes?: string | null
 }
 
 /**

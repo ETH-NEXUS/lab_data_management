@@ -3,7 +3,7 @@
 ### Create a new project
 
 Right-click on the 'Project' node in the navigation tree and select `New Project`.
-After this, you can either enter a new project name (please make sure that it is unique) or select an existing one from Harvest in the drop-down menu.
+After this, you can either enter a new project name (please make sure that it is unique) or select an existing one from Kimai, the time tracking of the lab, in the drop-down menu.
 
 
 ### Create a new experiment
