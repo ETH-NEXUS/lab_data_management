@@ -161,7 +161,7 @@ class MaterialUnitInline(admin.TabularInline):
 class InventoryStockInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
     model = InventoryStock
     extra = 0
-    autocomplete_fields = ("sector",)
+    autocomplete_fields = ("sector", "project")
     material_unit_field_names = ("stock_unit",)
     fields = (
         "sector",
@@ -170,6 +170,7 @@ class InventoryStockInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
         "minimum_quantity",
         "lot_number",
         "expiry_date",
+        "project",
         "notes",
     )
     verbose_name = "Stock entry"
@@ -482,10 +483,12 @@ class InventoryStockAdmin(admin.ModelAdmin):
         "quantity_in_base_units_display",
         "lot_number",
         "expiry_date",
+        "project",
         "updated_at",
     )
     list_filter = (
         "sector__room",
+        "project",
         "material__item_type",
         "material__device_type",
         "material__manufacturer",
@@ -502,8 +505,9 @@ class InventoryStockAdmin(admin.ModelAdmin):
         "notes",
         "sector__name",
         "sector__room__name",
+        "project__name",
     )
-    autocomplete_fields = ("material", "sector", "stock_unit")
+    autocomplete_fields = ("material", "sector", "stock_unit", "project")
     readonly_fields = (
         "created_at",
         "updated_at",
@@ -551,6 +555,7 @@ class InventoryStockAdmin(admin.ModelAdmin):
             "Extra",
             {
                 "fields": (
+                    "project",
                     "notes",
                     "created_at",
                     "updated_at",
