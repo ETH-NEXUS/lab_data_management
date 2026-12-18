@@ -12,10 +12,20 @@ import {
   type InventoryStockListItem,
 } from '~/types/inventory'
 
-const fetchInventoryStocks = async (): Promise<InventoryStockListItem[]> => {
+/**
+ * Loads a stock list page by page, until the server reports no further page.
+ *
+ * Accepted data examples:
+ * - `'inventory/stocks/'`
+ * - `'inventory/stocks/?material=902&page_size=200'`
+ *
+ * Returned data example:
+ * - `[{ id: 1259, quantity: '400.000000', ... }, { id: 1299, quantity: '500.000000', ... }]`
+ */
+export const fetchInventoryStocks = async (startEndpoint: string): Promise<InventoryStockListItem[]> => {
   const allItems: InventoryStockListItem[] = []
   const visitedEndpoints = new Set<string>()
-  let nextEndpoint: string | null = INVENTORY_STOCKS_ENDPOINT
+  let nextEndpoint: string | null = startEndpoint
 
   while (nextEndpoint) {
     if (visitedEndpoints.has(nextEndpoint)) break
@@ -53,7 +63,7 @@ export const useInventoryStocksQuery = (enabledRef?: ComputedRef<boolean>) =>
   useQuery({
     queryKey: INVENTORY_STOCKS_QUERY_KEY,
     enabled: computed(() => enabledRef?.value ?? true),
-    queryFn: fetchInventoryStocks,
+    queryFn: () => fetchInventoryStocks(INVENTORY_STOCKS_ENDPOINT),
   })
 
 export const useInventoryStockQuery = (stockIdRef: ComputedRef<number>) =>

@@ -485,10 +485,6 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
         value: toDisplayValue(props.materialDetail?.serial_number),
       },
       {
-        label: t('inventory.stock_drawer.fields.order_number'),
-        value: toDisplayValue(props.materialDetail?.order_number),
-      },
-      {
         label: t('inventory.stock_drawer.fields.lifetime_days'),
         value: toDisplayValue(props.materialDetail?.lifetime_days),
       },
