@@ -425,9 +425,7 @@ const onSafetyDataSheetChange = (event: Event): void => {
                   <label class="block text-sm font-medium text-slate-700">Shelf life (days)</label>
                   <input
                     v-model="formState.additionalLifetimeDays"
-                    type="number"
-                    min="0"
-                    step="1"
+                    type="text"
                     inputmode="numeric"
                     class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
                   />
@@ -531,9 +529,7 @@ const onSafetyDataSheetChange = (event: Event): void => {
               <label class="block text-sm font-medium text-slate-700">Minimum quantity</label>
               <input
                 v-model="formState.minimumQuantity"
-                type="number"
-                min="0"
-                step="1"
+                type="text"
                 placeholder="0"
                 inputmode="numeric"
                 class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"

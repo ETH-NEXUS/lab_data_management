@@ -55,7 +55,7 @@ const isFavoriteLowStockTileVisible = computed<boolean>(() =>
   visibleDashboardTileKeys.value.has('favorite_out_of_stock'),
 )
 const isArchivedTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('archived_items'))
-const isProjectUsageTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('harvest_project_usages'))
+const isProjectUsageTileVisible = computed<boolean>(() => visibleDashboardTileKeys.value.has('kimai_project_usages'))
 const isExperimentUsageTileVisible = computed<boolean>(() =>
   visibleDashboardTileKeys.value.has('ldm_experiment_usages'),
 )
@@ -243,16 +243,16 @@ const visibleDashboardTiles = computed<VisibleDashboardTile[]>(() => {
         />
 
         <InventoryUsagePreviewCard
-          v-if="tile.key === 'harvest_project_usages'"
-          :title="t('inventory.page.actions.recently_linked_harvest_projects.title')"
-          :description="t('inventory.page.actions.recently_linked_harvest_projects.description')"
+          v-if="tile.key === 'kimai_project_usages'"
+          :title="t('inventory.page.actions.recently_linked_kimai_projects.title')"
+          :description="t('inventory.page.actions.recently_linked_kimai_projects.description')"
           icon="i-heroicons-link"
           link-type="project"
           :items="recentProjectUsages"
           :is-loading="recentProjectUsagesQuery.isPending.value"
           :has-error="Boolean(recentProjectUsagesQuery.error.value)"
-          :error-message="t('inventory.page.actions.recently_linked_harvest_projects.error')"
-          footer-text="temporal dev info: the connection to a harvest project happens via material usage - record a material usage and you will see the items here"
+          :error-message="t('inventory.page.actions.recently_linked_kimai_projects.error')"
+          footer-text="temporal dev info: the connection to a kimai project happens via material usage - record a material usage and you will see the items here"
         />
 
         <InventoryAwaitingCheckInCard v-if="tile.key === 'awaiting_check_in'" />

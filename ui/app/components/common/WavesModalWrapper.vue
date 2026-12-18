@@ -28,7 +28,7 @@ const emit = defineEmits<{
  * - `{
  *     open: true,
  *     title: 'Create Project',
- *     description: 'Choose Harvest project or custom name',
+ *     description: 'Choose Kimai project or custom name',
  *     modalClass: 'w-full sm:max-w-4xl'
  *   }`
  *
