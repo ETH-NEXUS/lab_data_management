@@ -10,9 +10,11 @@ import {
   INVENTORY_STOCK_PAGES_QUERY_KEY,
   INVENTORY_STOCKS_QUERY_KEY,
   type CreateInventoryStockPayload,
+  type InventoryOrderListItem,
   type UpdateInventoryMaterialPayload,
 } from '~/types/inventory'
 import { formatDecimal, parseDecimal, parseInteger } from '~/components/inventory/add-item/inventoryAddItemForm.utils'
+import { getLinkedSourceOrderId } from '~/components/inventory/add-item/inventoryAddItemLinkedOrder.utils'
 import { parsePositiveIntegerList } from './inventorySectorSelection.utils'
 import { useInventoryAddItemFormState } from '~/components/inventory/add-item/useInventoryAddItemFormState'
 import { useInventoryAddItemInitialOrder } from '~/components/inventory/add-item/useInventoryAddItemInitialOrder'
@@ -73,6 +75,24 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
     stockUnitsErrorMessage,
     ordersErrorMessage,
   } = useInventoryAddItemFormState({ open })
+
+  // Order the saved item will be linked to, e.g. `130`. `null` = not linked.
+  const linkedSourceOrderId = computed<number | null>(() => {
+    return getLinkedSourceOrderId({
+      appliedSourceOrderId: appliedSourceOrderId.value,
+      appliedSourceMaterialId: appliedSourceMaterialId.value,
+      selectedMaterialId: selectedMaterialId.value,
+    })
+  })
+
+  // Full data of the linked order, for showing it in the window.
+  const linkedSourceOrder = computed<InventoryOrderListItem | null>(() => {
+    if (linkedSourceOrderId.value === null) {
+      return null
+    }
+
+    return sortedOrders.value.find((order) => order.id === linkedSourceOrderId.value) ?? null
+  })
 
   const isSelectedMaterialReagent = computed<boolean>(() => {
     const itemTypeName =
@@ -158,18 +178,13 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
     if (quantityValue === null || quantityValue <= 0) return null
     if (minimumQuantityValue === null || minimumQuantityValue < 0) return null
 
-    const shouldLinkSourceOrder =
-      appliedSourceOrderId.value !== null &&
-      appliedSourceMaterialId.value !== null &&
-      appliedSourceMaterialId.value === materialId
-
     return {
       material_id: materialId,
       sector_ids: sectorIds,
       stock_unit_id: stockUnitId,
       quantity: String(quantityValue),
       minimum_quantity: String(minimumQuantityValue),
-      source_order_id: shouldLinkSourceOrder ? appliedSourceOrderId.value : undefined,
+      source_order_id: linkedSourceOrderId.value ?? undefined,
       lot_number: formState.value.lotNumber.trim() || null,
       expiry_date: formState.value.expiryDate.trim() || null,
       notes: formState.value.notes.trim() || null,
@@ -282,11 +297,6 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
     const nextSerialNumber = formState.value.additionalSerialNumber.trim()
     if (nextSerialNumber !== '' && nextSerialNumber !== (materialDetail?.serial_number || '')) {
       payload.serial_number = nextSerialNumber
-    }
-
-    const nextOrderNumber = formState.value.additionalOrderNumber.trim()
-    if (nextOrderNumber !== '' && nextOrderNumber !== (materialDetail?.order_number || '')) {
-      payload.order_number = nextOrderNumber
     }
 
     const nextLifetimeDaysText = formState.value.additionalLifetimeDays.trim()
@@ -543,6 +553,8 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
     isSaveDisabled,
     isSubmitting,
     isSelectedMaterialReagent,
+    linkedSourceOrderId,
+    linkedSourceOrder,
     requestOrderPrefill,
     setReagentSafetyDataSheet,
     submitForm,
