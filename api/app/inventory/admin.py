@@ -27,6 +27,10 @@ from .dynamic_models import (
 from .history_models import InventoryChangeRecord
 from .admin_material_unit_choices import MaterialUnitChoicesInlineMixin
 from .admin_read_only import ReadOnlyAdminMixin
+from .admin_record_number import (
+    RecordNumberAdminMixin,
+    SourceOrderNumberAdminMixin,
+)
 
 
 # =========================================================
@@ -158,12 +162,16 @@ class MaterialUnitInline(admin.TabularInline):
     verbose_name_plural = "Material units"
 
 
-class InventoryStockInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
+class InventoryStockInline(
+    RecordNumberAdminMixin, MaterialUnitChoicesInlineMixin, admin.TabularInline
+):
     model = InventoryStock
     extra = 0
     autocomplete_fields = ("sector", "project")
     material_unit_field_names = ("stock_unit",)
+    readonly_fields = ("record_number",)
     fields = (
+        "record_number",
         "sector",
         "stock_unit",
         "quantity",
@@ -178,12 +186,16 @@ class InventoryStockInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
     show_change_link = True
 
 
-class OrderInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
+class OrderInline(
+    RecordNumberAdminMixin, MaterialUnitChoicesInlineMixin, admin.TabularInline
+):
     model = Order
     extra = 0
     autocomplete_fields = ("project", "who_ordered")
     material_unit_field_names = ("order_unit",)
+    readonly_fields = ("record_number",)
     fields = (
+        "record_number",
         "order_date",
         "status",
         "order_unit",
@@ -238,8 +250,9 @@ def mark_materials_inactive(modeladmin, request, queryset):
 
 
 @admin.register(MaterialMaster)
-class MaterialMasterAdmin(admin.ModelAdmin):
+class MaterialMasterAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
     list_display = (
+        "record_number",
         "product_name",
         "brand",
         "manufacturer",
@@ -260,7 +273,9 @@ class MaterialMasterAdmin(admin.ModelAdmin):
         "vendor",
         "attributes",
     )
+    list_display_links = ("record_number", "product_name")
     search_fields = (
+        "=id",
         "product_name",
         "manufacturer_catalog_number",
         "vendor_catalog_number",
@@ -282,6 +297,7 @@ class MaterialMasterAdmin(admin.ModelAdmin):
     )
     filter_horizontal = ("attributes",)
     readonly_fields = (
+        "record_number",
         "stock_entry_count",
         "total_stock_base_units",
         "unit_summary",
@@ -295,6 +311,7 @@ class MaterialMasterAdmin(admin.ModelAdmin):
             "Core product information",
             {
                 "fields": (
+                    "record_number",
                     "product_name",
                     "brand",
                     "manufacturer",
@@ -471,8 +488,11 @@ class SectorAdmin(admin.ModelAdmin):
 # =========================================================
 
 @admin.register(InventoryStock)
-class InventoryStockAdmin(admin.ModelAdmin):
+class InventoryStockAdmin(
+    RecordNumberAdminMixin, SourceOrderNumberAdminMixin, admin.ModelAdmin
+):
     list_display = (
+        "record_number",
         "material",
         "room_display",
         "sector",
@@ -484,8 +504,10 @@ class InventoryStockAdmin(admin.ModelAdmin):
         "lot_number",
         "expiry_date",
         "project",
+        "source_order_number",
         "updated_at",
     )
+    list_display_links = ("record_number", "material")
     list_filter = (
         "sector__room",
         "project",
@@ -498,6 +520,7 @@ class InventoryStockAdmin(admin.ModelAdmin):
         "updated_at",
     )
     search_fields = (
+        "=id",
         "material__product_name",
         "material__manufacturer_catalog_number",
         "material__vendor_catalog_number",
@@ -509,6 +532,8 @@ class InventoryStockAdmin(admin.ModelAdmin):
     )
     autocomplete_fields = ("material", "sector", "stock_unit", "project")
     readonly_fields = (
+        "record_number",
+        "source_order_number",
         "created_at",
         "updated_at",
         "inventory_status",
@@ -524,9 +549,11 @@ class InventoryStockAdmin(admin.ModelAdmin):
             "Material and location",
             {
                 "fields": (
+                    "record_number",
                     "material",
                     "sector",
                     "stock_unit",
+                    "source_order_number",
                 )
             },
         ),
@@ -590,8 +617,9 @@ class InventoryStockAdmin(admin.ModelAdmin):
 # =========================================================
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
     list_display = (
+        "record_number",
         "material",
         "amount",
         "order_unit",
@@ -610,7 +638,9 @@ class OrderAdmin(admin.ModelAdmin):
         "order_date",
         "created_at",
     )
+    list_display_links = ("record_number", "material")
     search_fields = (
+        "=id",
         "material__product_name",
         "material__manufacturer_catalog_number",
         "material__vendor_catalog_number",
@@ -627,7 +657,7 @@ class OrderAdmin(admin.ModelAdmin):
         "project",
         "who_ordered",
     )
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = ("record_number", "created_at", "updated_at")
     list_editable = ("status",)
     list_per_page = 100
     date_hierarchy = "order_date"
@@ -637,6 +667,7 @@ class OrderAdmin(admin.ModelAdmin):
             "Order details",
             {
                 "fields": (
+                    "record_number",
                     "material",
                     "order_unit",
                     "amount",
