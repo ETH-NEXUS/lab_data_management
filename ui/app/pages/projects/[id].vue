@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useProjectQuery } from '~/composables/useProjectsQuery'
-import { useHarvestStore } from '~/stores/harvest'
+import { useKimaiStore } from '~/stores/kimai'
 import { getProjectQueryKey, PROJECTS_QUERY_KEY } from '~/types/projects'
 import { EXPERIMENTS_QUERY_KEY } from '~/types/experiments'
 import { formatDateTime } from '~/utils/dateTime'
@@ -16,7 +16,7 @@ const route = useRoute()
 const toast = useToast()
 const { t } = useI18n()
 const queryClient = useQueryClient()
-const harvestStore = useHarvestStore()
+const kimaiStore = useKimaiStore()
 
 const projectId = computed(() => Number(route.params.id))
 const hasValidProjectId = computed(() => Number.isInteger(projectId.value) && projectId.value > 0)
@@ -69,21 +69,21 @@ const onExperimentsMerged = async () => {
   await invalidateProjectQueries()
 }
 
-const updateHarvestInfo = async () => {
+const updateKimaiInfo = async () => {
   if (!project.value) return
 
   try {
-    const resp = await harvestStore.updateHarvestInfo(project.value.id)
+    const resp = await kimaiStore.updateKimaiInfo(project.value.id)
     await invalidateProjectQueries()
 
     toast.add({
-      title: resp.success ? t('projects.page.harvest_update_success') : t('projects.page.harvest_update_requested'),
+      title: resp.success ? t('projects.page.kimai_update_success') : t('projects.page.kimai_update_requested'),
       color: 'success',
       duration: 2500,
     })
   } catch (err: unknown) {
     toast.add({
-      title: t('projects.page.harvest_update_failed'),
+      title: t('projects.page.kimai_update_failed'),
       description: getErrorMessage(err),
       color: 'error',
       duration: 4000,
@@ -107,9 +107,9 @@ const updateHarvestInfo = async () => {
         :project="project"
         :experiments-count="experimentsCount"
         :created-at-label="formatDateTime(project.created_at)"
-        :harvest-loading="harvestStore.isUpdatingInfo"
+        :kimai-loading="kimaiStore.isUpdatingInfo"
         @edit-description="openEditModal('description')"
-        @update-harvest="updateHarvestInfo"
+        @update-kimai="updateKimaiInfo"
       />
 
       <ProjectExperimentsCard :project="project" @moved="onExperimentsMerged" />

@@ -137,9 +137,9 @@
     "page": {
       "loading": "Loading project...",
       "not_found": "Project not found.",
-      "harvest_update_success": "Harvest information updated",
-      "harvest_update_requested": "Harvest update requested",
-      "harvest_update_failed": "Harvest update failed"
+      "kimai_update_success": "Kimai information updated",
+      "kimai_update_requested": "Kimai update requested",
+      "kimai_update_failed": "Kimai update failed"
     },
     "header": {
       "title": "Project: {name}",
@@ -149,10 +149,10 @@
       "description": "Description",
       "no_description": "No description",
       "edit_description_aria": "Edit project description",
-      "harvest_notes": "Harvest notes",
+      "kimai_notes": "Notes from time tracking",
       "number_of_experiments": "Number of experiments",
       "created_at": "Created at",
-      "update_harvest": "Update Harvest information"
+      "update_kimai": "Update Kimai information"
     },
     "experiments_card": {
       "title": "Experiments",
@@ -182,18 +182,18 @@
     },
     "create_modal": {
       "title": "Create project",
-      "description": "Create a new project from Harvest or with a custom name.",
-      "source_harvest_label": "Project name from Harvest",
-      "harvest_placeholder": "Select Harvest project",
-      "refresh_harvest": "Update Harvest projects",
+      "description": "Create a new project from Kimai or with a custom name.",
+      "source_kimai_label": "Project name from Kimai",
+      "kimai_placeholder": "Select Kimai project",
+      "refresh_kimai": "Update Kimai projects",
       "custom_name_label": "Custom project name",
       "custom_name_placeholder": "Project name",
-      "toggle_use_harvest": "Use Harvest name",
+      "toggle_use_kimai": "Use Kimai name",
       "toggle_use_custom": "Use custom name",
       "create_button": "Create project",
       "created": "Project created",
       "create_failed": "Create project failed",
-      "harvest_refresh_failed": "Harvest refresh failed"
+      "kimai_refresh_failed": "Kimai refresh failed"
     }
   },
   "experiments": {
@@ -649,8 +649,8 @@
           "title": "Recently linked items",
           "description": "See recently connected records."
         },
-        "recently_linked_harvest_projects": {
-          "title": "Items recently linked to a Harvest project",
+        "recently_linked_kimai_projects": {
+          "title": "Items recently linked to a Kimai project",
           "description": "Latest material usage records linked to projects.",
           "error": "Failed to load recent project usages."
         },
