@@ -63,7 +63,7 @@ INSTALLED_APPS = [
     "importer",
     "compoundlib",
     "platetemplate",
-    "harvest",
+    "kimai",
     "dbbackup",
     "problems",
     "inventory",
@@ -373,12 +373,14 @@ NOTEBOOK_ARGUMENTS = [
 JUPYTER_URL = environ.get("JUPYTER_URL", "http://api:8888")
 
 ###
-# Harvest
+# Kimai
 ###
-HARVEST_ACCESS_TOKEN = environ.get("HARVEST_ACCESS_TOKEN")
-HARVEST_ACCOUNT_ID = environ.get("HARVEST_ACCOUNT_ID")
-# Only Harvest projects whose name contains this text are offered, e.g. "SNL"
-HARVEST_PROJECT_FILTER = environ.get("HARVEST_PROJECT_FILTER")
+# The address of the Kimai installation without "/api", e.g. "https://kimai.example.org"
+KIMAI_URL = environ.get("KIMAI_URL")
+# The API token of the Kimai user this app reads the projects as
+KIMAI_API_TOKEN = environ.get("KIMAI_API_TOKEN")
+# Only Kimai projects whose name contains this text are offered, e.g. "SNL"
+KIMAI_PROJECT_FILTER = environ.get("KIMAI_PROJECT_FILTER")
 
 
 ###

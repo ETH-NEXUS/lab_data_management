@@ -190,12 +190,12 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def recent_project(self, request):
         """
-        Returns the five latest material usages linked to a Harvest project.
+        Returns the five latest material usages linked to a Kimai project.
 
         Returned item example:
         - {"id": 42, "project": {"name": "Project A"}, "used_at": "2026-08-27T10:00:00Z"}
         """
-        queryset = self.get_queryset().filter(project__harvest_id__isnull=False)[:5]
+        queryset = self.get_queryset().filter(project__kimai_id__isnull=False)[:5]
         serializer = MaterialUsageListSerializer(queryset, many=True, context={"request": request})
         return Response(serializer.data)
 

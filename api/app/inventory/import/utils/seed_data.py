@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from helpers.logger import logger
+from .lookups import find_named
 from .parsing import clean_value
 
 
@@ -26,8 +27,9 @@ def bulk_seed_named_values(model_class, values):
         if not value:
             continue
 
-        _, created = model_class.objects.get_or_create(name=value)
-        if created:
+        # Upper/lower case is ignored: "Bag" is not seeded when "bag" exists.
+        if find_named(model_class, value) is None:
+            model_class.objects.create(name=value)
             created_count += 1
 
     logger.debug(f"Seeded {created_count} new {model_class.__name__} records.")

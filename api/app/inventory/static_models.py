@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class Manufacturer(models.Model):
@@ -217,6 +218,19 @@ class UnitOfMeasure(models.Model):
         ordering = ["name"]
         verbose_name = "Unit of measure"
         verbose_name_plural = "Units of measure"
+        constraints = [
+            # `unique=True` on the name compares upper and lower case as different
+            # letters, so "Bag" and "bag" could both exist. This compares the
+            # lowercase names instead.
+            models.UniqueConstraint(
+                Lower("name"),
+                name="unique_unit_name_ignoring_case",
+                violation_error_message=(
+                    "A unit with this name already exists. "
+                    "Upper and lower case are treated as the same."
+                ),
+            ),
+        ]
 
     def __str__(self):
         return self.name
