@@ -51,7 +51,9 @@ const { t } = useI18n()
         :disabled="props.isMovingStock"
         @click="emit('move-item')"
       />
+      <!-- The server does not change archived entries, so the project cannot be set on them. -->
       <UButton
+        v-if="!props.isArchivedView"
         color="neutral"
         variant="soft"
         size="xs"

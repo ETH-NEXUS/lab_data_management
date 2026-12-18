@@ -233,6 +233,9 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
                     ordering_fields.append(f"-{mapped_field}" if is_descending else mapped_field)
 
         if ordering_fields:
-            return filtered_queryset.order_by(*ordering_fields)
+            # Many rows share one value (e.g. no project, no lot number). Without a last,
+            # unique sort key the database may order such rows differently for each page,
+            # so a row could show up on two pages and another on none.
+            return filtered_queryset.order_by(*ordering_fields, "-id")
 
     return filtered_queryset.order_by("-created_at")
