@@ -19,6 +19,7 @@ import { parsePositiveIntegerList } from './inventorySectorSelection.utils'
 import { useInventoryAddItemFormState } from '~/components/inventory/add-item/useInventoryAddItemFormState'
 import { useInventoryAddItemInitialOrder } from '~/components/inventory/add-item/useInventoryAddItemInitialOrder'
 import { getErrorMessage } from '~/utils/errors'
+import { parseProjectIdText, toProjectIdText } from '~/utils/inventoryStockProject'
 
 type UseInventoryAddItemFormParams = {
   open: ComputedRef<boolean>
@@ -158,10 +159,10 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
    * Builds API payload for inventory stock creation from form draft state.
    *
    * Accepted draft example:
-   * - `{ materialId: '12', sectorIds: ['7', '8'], stockUnitId: '31', quantity: '2.5', minimumQuantity: '1', lotNumber: 'ABC-42', expiryDate: '2026-06-30', notes: 'Top shelf' }`
+   * - `{ materialId: '12', sectorIds: ['7', '8'], stockUnitId: '31', quantity: '2.5', minimumQuantity: '1', lotNumber: 'ABC-42', expiryDate: '2026-06-30', projectId: '4', notes: 'Top shelf' }`
    *
    * Returned payload example:
-   * - `{ material_id: 12, sector_ids: [7, 8], stock_unit_id: 31, quantity: '2.5', minimum_quantity: '1', lot_number: 'ABC-42', expiry_date: '2026-06-30', notes: 'Top shelf' }`
+   * - `{ material_id: 12, sector_ids: [7, 8], stock_unit_id: 31, quantity: '2.5', minimum_quantity: '1', project_id: 4, lot_number: 'ABC-42', expiry_date: '2026-06-30', notes: 'Top shelf' }`
    */
   const buildCreateStockPayload = (): CreateInventoryStockPayload | null => {
     const materialId = Number.parseInt(formState.value.materialId, 10)
@@ -185,6 +186,7 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
       quantity: String(quantityValue),
       minimum_quantity: String(minimumQuantityValue),
       source_order_id: linkedSourceOrderId.value ?? undefined,
+      project_id: parseProjectIdText(formState.value.projectId),
       lot_number: formState.value.lotNumber.trim() || null,
       expiry_date: formState.value.expiryDate.trim() || null,
       notes: formState.value.notes.trim() || null,
@@ -392,7 +394,7 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
 
   /**
    * Fills the form from the selected order: material, stock unit, quantity converted
-   * to the stock unit, and notes. Remembers the order so the saved item is linked to it.
+   * to the stock unit, project and notes. Remembers the order so the saved item is linked to it.
    */
   const applyOrderPrefill = async (): Promise<void> => {
     const order = selectedOrder.value
@@ -458,6 +460,12 @@ export const useInventoryAddItemForm = ({ open, initialOrderId, onSaved }: UseIn
       const quantityInStockUnits = quantityInBaseUnits / stockBaseUnitsPerUnit
       formState.value.quantity = formatDecimal(quantityInStockUnits)
     }
+
+    // The project of the order is only a suggestion: it can be changed or removed
+    // in the form, and the stock entry keeps its own project afterwards.
+    // An order without a project empties the field, so the project of an order
+    // chosen before does not stay behind.
+    formState.value.projectId = toProjectIdText(order.project)
 
     if (formState.value.notes.trim() === '') {
       const orderNotes = order.notes?.trim() || ''

@@ -66,8 +66,8 @@ def add_row_to_check(report, excel_row, text):
 
 def count_unknown_value(counts, value):
     """
-    Counts one more order for a "Who Ordered" or "Assigned Project" text
-    that has no user or project in the app.
+    Counts one more order for a "Who Ordered" text, or one more row for an
+    "Assigned Project" text, that has no user or project in the app.
 
     Example:
     - count_unknown_value(report["unknown_users"], "AG") -> {"AG": 1}
@@ -104,12 +104,14 @@ def format_import_report(report):
 
     lines.extend(
         _format_unknown_values(
-            "'Who Ordered' without a user (kept in the order notes):", report["unknown_users"]
+            "'Who Ordered' without a user (kept in the order notes):", report["unknown_users"], "orders"
         )
     )
     lines.extend(
         _format_unknown_values(
-            "'Assigned Project' without a project (kept in the order notes):", report["unknown_projects"]
+            "'Assigned Project' without a project (kept in the stock notes and the order notes):",
+            report["unknown_projects"],
+            "rows",
         )
     )
 
@@ -121,9 +123,14 @@ def format_import_report(report):
     return lines
 
 
-def _format_unknown_values(title, counts):
+def _format_unknown_values(title, counts, counted_thing):
     """
     Returns the lines for one list of unknown values, most frequent first.
+
+    `counted_thing` names what was counted, "orders" or "rows".
+
+    Example:
+    - ("'Who Ordered' without a user:", {"AG": 29}, "orders") -> ["", "'Who Ordered' without a user:", "  AG: 29 orders"]
     """
     lines = ["", title]
 
@@ -131,7 +138,7 @@ def _format_unknown_values(title, counts):
         lines.append("  none")
         return lines
 
-    for value, number_of_orders in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
-        lines.append(f"  {value}: {number_of_orders} orders")
+    for value, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+        lines.append(f"  {value}: {count} {counted_thing}")
 
     return lines
