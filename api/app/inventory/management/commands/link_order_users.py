@@ -1,10 +1,9 @@
-import re
-
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from inventory.dynamic_models import Order
+from inventory.origin_notes import has_who_ordered_text
 
 
 class Command(BaseCommand):
@@ -65,11 +64,9 @@ def find_unlinked_orders(who_ordered_text):
 
     "AG" must be the whole text: "Who ordered: AGX" is not found.
     """
-    pattern = re.compile(rf"Who ordered: {re.escape(who_ordered_text)}(;|$)", re.MULTILINE)
-
     orders = []
     for order in Order.objects.filter(who_ordered__isnull=True, notes__contains="Who ordered: "):
-        if pattern.search(order.notes):
+        if has_who_ordered_text(order.notes, who_ordered_text):
             orders.append(order)
 
     return orders
