@@ -216,6 +216,18 @@ class InventoryStock(models.Model):
         ),
     )
 
+    # The project belongs to the stock entry, not to the material: one material
+    # can have entries kept for different projects and entries for none.
+    # It is independent of the project of `source_order`.
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.SET_NULL,
+        related_name="stock_entries",
+        null=True,
+        blank=True,
+        help_text="Optional project this stock entry is kept for.",
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         help_text="When this stock entry was created in the system.",

@@ -226,6 +226,8 @@ class InventoryStockListSerializer(serializers.ModelSerializer):
     is_expiring_soon = serializers.SerializerMethodField()
     is_favorite = serializers.SerializerMethodField()
     source_order = InventoryStockSourceOrderSummarySerializer(read_only=True)
+    # Example: {"id": 4, "name": "2026_snl_aceto_cloneorder"}, or None without a project.
+    project = SimpleProjectSerializer(read_only=True)
 
     class Meta:
         model = InventoryStock
@@ -248,6 +250,7 @@ class InventoryStockListSerializer(serializers.ModelSerializer):
             "archived_at",
             "notes",
             "source_order",
+            "project",
             "location_label",
             "stock_label",
             "is_low_stock",
@@ -355,6 +358,16 @@ class InventoryStockDetailSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    # The project of the stock entry itself. It is independent of the project of
+    # `source_order`. Sending `"project_id": null` removes the project.
+    project = SimpleProjectSerializer(read_only=True)
+    project_id = serializers.PrimaryKeyRelatedField(
+        source="project",
+        queryset=Project.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
     is_favorite = serializers.SerializerMethodField()
 
     class Meta:
@@ -382,6 +395,8 @@ class InventoryStockDetailSerializer(serializers.ModelSerializer):
             "notes",
             "source_order",
             "source_order_id",
+            "project",
+            "project_id",
             "location_label",
             "stock_label",
             "created_at",
