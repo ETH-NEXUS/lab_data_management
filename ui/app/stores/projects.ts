@@ -20,8 +20,8 @@ export const useProjectStore = defineStore('projectStore', () => {
    * Creates a new project in the backend.
    *
    * Accepted payload examples:
-   * - `{ name: 'Screening 2026', harvest_id: 10, harvest_notes: 'From Harvest' }`
-   * - `{ name: 'Manual project', harvest_id: null, harvest_notes: null }`
+   * - `{ name: 'Screening 2026', kimai_id: 10, kimai_notes: 'From Kimai' }`
+   * - `{ name: 'Manual project', kimai_id: null, kimai_notes: null }`
    *
    * Returned project example:
    * - `{ id: 15, name: 'Screening 2026', experiments: [] }`

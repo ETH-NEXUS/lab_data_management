@@ -11,8 +11,11 @@ from ..basemodels import TimeTrackedModel
 class Project(TimeTrackedModel):
     name = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True, null=True)
-    harvest_id = models.IntegerField(blank=True, null=True)
-    harvest_notes = models.TextField(blank=True, null=True)
+    # The id of the linked project in Kimai, the time tracking of the lab
+    kimai_id = models.IntegerField(blank=True, null=True)
+    # The comment of the linked Kimai project. For projects linked before Kimai
+    # these are still the notes of their former Harvest project.
+    kimai_notes = models.TextField(blank=True, null=True)
 
     def __str__(self):
         return self.name

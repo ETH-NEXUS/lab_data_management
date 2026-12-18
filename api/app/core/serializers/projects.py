@@ -19,11 +19,11 @@ class ProjectSerializer(serializers.ModelSerializer):
         if self.instance:
             if isinstance(self.instance, list):
                 for instance in self.instance:
-                    if instance.harvest_id is not None:
+                    if instance.kimai_id is not None:
                         self.fields["name"].read_only = True
                         break
             else:
-                if self.instance.harvest_id is not None:
+                if self.instance.kimai_id is not None:
                     self.fields["name"].read_only = True
 
     experiments = ExperimentSerializer(many=True, required=False, allow_null=True)
