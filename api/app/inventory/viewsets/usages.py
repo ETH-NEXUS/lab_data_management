@@ -33,6 +33,7 @@ class MaterialUsageViewSet(viewsets.ModelViewSet):
             "inventory_stock__sector__room",
             "inventory_stock__stock_unit",
             "inventory_stock__stock_unit__unit",
+            "inventory_stock__project",
             "usage_unit",
             "usage_unit__unit",
         )

@@ -5,7 +5,7 @@ from .dynamic_models import InventoryStock
 from .stock_ordering import order_with_empty_values_last
 
 # Fields where rows without a value are always sorted to the end (see stock_ordering.py).
-EMPTY_VALUES_LAST_ORDERING_FIELDS = {"archived_at"}
+EMPTY_VALUES_LAST_ORDERING_FIELDS = {"archived_at", "project__name"}
 
 
 def build_inventory_stock_base_queryset():
@@ -29,6 +29,7 @@ def build_inventory_stock_base_queryset():
             "stock_unit",
             "stock_unit__unit",
             "source_order",
+            "project",
         )
         .prefetch_related(
             "material__attributes",
@@ -46,6 +47,8 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
     Accepted query param examples:
     - `{ "search": "pbs", "ordering": "-created_at" }`
     - `{ "room": "2", "inventory_status": "low" }`
+    - `{ "material": "902" }` (all stock entries of one material)
+    - `{ "project": "4" }` (all stock entries kept for one project)
 
     Returned queryset example:
     - `queryset.filter(...).annotate(...).order_by("-created_at")`
@@ -66,6 +69,8 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
     device_type_id = query_params.get("device_type")
     manufacturer_id = query_params.get("manufacturer")
     vendor_id = query_params.get("vendor")
+    material_id = query_params.get("material")
+    project_id = query_params.get("project")
     is_favorite = query_params.get("is_favorite")
     inventory_status = query_params.get("inventory_status")
     lot_number = query_params.get("lot_number")
@@ -112,6 +117,22 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
 
     if vendor_id:
         filtered_queryset = filtered_queryset.filter(material__vendor_id=vendor_id)
+
+    if material_id:
+        # A value that is not a whole number cannot match any material,
+        # so the answer is an empty list instead of a server error.
+        # isdecimal (not isdigit): isdigit also accepts characters like "²", which are not a number.
+        if not material_id.isdecimal():
+            return filtered_queryset.none()
+
+        filtered_queryset = filtered_queryset.filter(material_id=material_id)
+
+    if project_id:
+        # Same rule as for `material`: a value that is not a whole number matches nothing.
+        if not project_id.isdecimal():
+            return filtered_queryset.none()
+
+        filtered_queryset = filtered_queryset.filter(project_id=project_id)
 
     if is_favorite is not None:
         wants_favorites = is_favorite.lower() in ("true", "1", "yes")
@@ -180,10 +201,10 @@ def apply_inventory_stock_list_filters(queryset, query_params, favorite_user=Non
             "isActive": ["material__is_active"],
             "description": ["material__description"],
             "serialNumber": ["material__serial_number"],
-            "orderNumber": ["material__order_number"],
             "lifetimeDays": ["material__lifetime_days"],
             "lotNumber": ["lot_number"],
             "expiryDate": ["expiry_date"],
+            "project": ["project__name"],
             "archivedAt": ["archived_at"],
             "notes": ["notes"],
             "createdAt": ["created_at"],

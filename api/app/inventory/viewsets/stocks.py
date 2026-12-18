@@ -28,6 +28,7 @@ from ..serializers.dynamic_models_serializers import (
 from ..serializers.stock_adjustment_serializers import InventoryStockQuantityAdjustmentSerializer
 from ..stock_adjustment import adjust_stock_quantity, get_signed_quantity
 from ..stock_ordering import order_with_empty_values_last
+from ..stock_project_history import describe_project_change
 from ..stock_queryset import apply_inventory_stock_list_filters, build_inventory_stock_base_queryset
 from .shared import get_current_date_safe
 
@@ -65,7 +66,11 @@ class InventoryStockViewSet(viewsets.ModelViewSet):
             stock = serializer.save()
             performed_by = self.request.user if self.request.user.is_authenticated else None
             source_order = stock.source_order
-            project = source_order.project if source_order else None
+            # The project of the stock entry itself comes first. Without one, the
+            # history row keeps the project of the order the entry was created from.
+            project = stock.project
+            if project is None and source_order is not None:
+                project = source_order.project
 
             record_inventory_action(
                 performed_action=InventoryChangeRecord.ACTION_STOCK_CREATED,
@@ -82,22 +87,28 @@ class InventoryStockViewSet(viewsets.ModelViewSet):
         previous_stock = self.get_object()
         previous_quantity = previous_stock.quantity
         previous_notes = self._build_stock_history_note(previous_stock)
+        previous_project = previous_stock.project
 
         with transaction.atomic():
             stock = serializer.save()
             performed_by = self.request.user if self.request.user.is_authenticated else None
             quantity_delta = stock.quantity - previous_quantity
 
+            history_note = (
+                f"Updated stock entry from {previous_notes} "
+                f"to {self._build_stock_history_note(stock)}."
+            )
+            if stock.project != previous_project:
+                history_note = f"{history_note} {describe_project_change(previous_project, stock.project)}"
+
             record_inventory_action(
                 performed_action=InventoryChangeRecord.ACTION_STOCK_UPDATED,
                 performed_by=performed_by,
                 inventory_stock=stock,
+                project=stock.project,
                 quantity_delta=quantity_delta,
                 quantity_unit=stock.stock_unit,
-                notes=(
-                    f"Updated stock entry from {previous_notes} "
-                    f"to {self._build_stock_history_note(stock)}."
-                ),
+                notes=history_note,
             )
 
     def perform_destroy(self, instance):
