@@ -25,6 +25,7 @@ from .dynamic_models import (
     Sector,
 )
 from .history_models import InventoryChangeRecord
+from .admin_material_unit_choices import MaterialUnitChoicesInlineMixin
 from .admin_read_only import ReadOnlyAdminMixin
 
 
@@ -157,10 +158,11 @@ class MaterialUnitInline(admin.TabularInline):
     verbose_name_plural = "Material units"
 
 
-class InventoryStockInline(admin.TabularInline):
+class InventoryStockInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
     model = InventoryStock
     extra = 0
-    autocomplete_fields = ("sector", "stock_unit")
+    autocomplete_fields = ("sector",)
+    material_unit_field_names = ("stock_unit",)
     fields = (
         "sector",
         "stock_unit",
@@ -175,10 +177,11 @@ class InventoryStockInline(admin.TabularInline):
     show_change_link = True
 
 
-class OrderInline(admin.TabularInline):
+class OrderInline(MaterialUnitChoicesInlineMixin, admin.TabularInline):
     model = Order
     extra = 0
-    autocomplete_fields = ("order_unit", "project", "who_ordered")
+    autocomplete_fields = ("project", "who_ordered")
+    material_unit_field_names = ("order_unit",)
     fields = (
         "order_date",
         "status",
