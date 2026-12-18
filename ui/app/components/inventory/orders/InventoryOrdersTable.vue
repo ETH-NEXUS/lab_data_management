@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import InventoryOrdersSortHeader from '~/components/inventory/orders/InventoryOrdersSortHeader.vue'
 import type { InventoryOrderListItem } from '~/types/inventory'
 import { formatDateTime } from '~/utils/dateTime'
+import {
+  DEFAULT_INVENTORY_ORDER_SORT,
+  getNextInventoryOrderSort,
+  sortInventoryOrders,
+  type InventoryOrderSort,
+  type InventoryOrderSortColumn,
+} from '~/utils/inventoryOrderSort'
 
 type Props = {
   orders: InventoryOrderListItem[]
@@ -14,21 +22,16 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 
-/**
- * Sorts orders by order date descending for newest-first scanning.
- *
- * Returned data example:
- * - `[{ id: 15, order_date: '2026-04-08T10:20:00Z' }, { id: 12, order_date: '2026-04-01T12:00:00Z' }]`
- */
+// Starts newest-first; a click on a column header changes it. Not kept between visits.
+const sort = ref<InventoryOrderSort>(DEFAULT_INVENTORY_ORDER_SORT)
+
 const sortedOrders = computed<InventoryOrderListItem[]>(() => {
-  const items = [...props.orders]
-  items.sort((leftOrder, rightOrder) => {
-    const leftDate = new Date(leftOrder.order_date).getTime()
-    const rightDate = new Date(rightOrder.order_date).getTime()
-    return rightDate - leftDate
-  })
-  return items
+  return sortInventoryOrders(props.orders, sort.value)
 })
+
+const onSortColumn = (column: InventoryOrderSortColumn): void => {
+  sort.value = getNextInventoryOrderSort(sort.value, column)
+}
 
 const toDisplayValue = (value: unknown): string => {
   if (value == null) {
@@ -71,30 +74,54 @@ const openLinkedStock = (stockId: number): void => {
     <table class="min-w-full text-sm">
       <thead class="border-b border-[var(--app-border)] bg-slate-50">
         <tr>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.order_number') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.product') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.date') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.amount') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.unit') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.status') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.ordered_by') }}
-          </th>
-          <th class="px-3 py-2 text-left font-semibold text-slate-800">
-            {{ t('inventory.orders.table.columns.project') }}
-          </th>
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.order_number')"
+            column="orderNumber"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.product')"
+            column="product"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.date')"
+            column="date"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.amount')"
+            column="amount"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.unit')"
+            column="unit"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.status')"
+            column="status"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.ordered_by')"
+            column="orderedBy"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
+          <InventoryOrdersSortHeader
+            :label="t('inventory.orders.table.columns.project')"
+            column="project"
+            :sort="sort"
+            @sort="onSortColumn"
+          />
           <th class="px-3 py-2 text-left font-semibold text-slate-800">
             {{ t('inventory.orders.table.columns.notes') }}
           </th>

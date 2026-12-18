@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import InventoryStockDetailsHeader from '~/components/inventory/stock-details/InventoryStockDetailsHeader.vue'
+import InventoryStockMaterialEntriesSection from '~/components/inventory/stock-details/InventoryStockMaterialEntriesSection.vue'
 import InventoryStockMaterialIdentitySection from '~/components/inventory/stock-details/InventoryStockMaterialIdentitySection.vue'
 import InventoryStockMetadataSection from '~/components/inventory/stock-details/InventoryStockMetadataSection.vue'
 import InventoryStockOperationalSection from '~/components/inventory/stock-details/InventoryStockOperationalSection.vue'
@@ -28,6 +29,8 @@ const selectedMaterialId = computed<number>(() => {
 
 const emit = defineEmits<{
   (e: 'close' | 'order-item'): void
+  // Another stock entry of the same material was clicked in the list of entries.
+  (e: 'select-stock', stockId: number): void
 }>()
 
 const selectedMaterialQuery = useInventoryMaterialQuery(selectedMaterialId)
@@ -114,6 +117,13 @@ const {
         :storage-temperature-label="storageTemperatureLabel"
         :safety-data-sheet-url="props.stock.material.safety_data_sheet"
         :fields="operationalFields"
+      />
+
+      <InventoryStockMaterialEntriesSection
+        :material-id="props.stock.material.id"
+        :current-stock-id="props.stock.id"
+        :material-units="selectedMaterialQuery.data.value?.units ?? []"
+        @select-stock="(stockId) => emit('select-stock', stockId)"
       />
 
       <InventoryStockUnitConversionSection :fields="unitConversionFields" />
