@@ -185,7 +185,6 @@ class MaterialMasterListSerializer(serializers.ModelSerializer):
             "description",
             "lifetime_days",
             "serial_number",
-            "order_number",
             "is_active",
         )
 
@@ -299,7 +298,6 @@ class MaterialMasterDetailSerializer(serializers.ModelSerializer):
             "default_cost",
             "lifetime_days",
             "serial_number",
-            "order_number",
             "is_active",
             "units",
         )

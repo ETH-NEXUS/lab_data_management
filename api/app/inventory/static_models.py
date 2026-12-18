@@ -403,13 +403,6 @@ class MaterialMaster(models.Model):
         help_text="Optional serial number. Usually relevant only for devices/accessories, not consumables.",
     )
 
-    order_number = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        help_text="Optional internal order reference.",
-    )
-
     is_active = models.BooleanField(
         default=True,
         help_text="Soft flag to hide discontinued materials without deleting history.",

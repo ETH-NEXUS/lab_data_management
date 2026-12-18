@@ -60,8 +60,15 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         with transaction.atomic():
-            order = serializer.save()
             performed_by = self.request.user if self.request.user.is_authenticated else None
+
+            # The app does not send "who_ordered_id", so the current user is used.
+            # An explicit value, also an explicit null ("unknown"), is kept as sent.
+            who_ordered_was_sent = "who_ordered" in serializer.validated_data
+            if who_ordered_was_sent or performed_by is None:
+                order = serializer.save()
+            else:
+                order = serializer.save(who_ordered=performed_by)
 
             record_inventory_action(
                 performed_action=InventoryChangeRecord.ACTION_ORDER_CREATED,
