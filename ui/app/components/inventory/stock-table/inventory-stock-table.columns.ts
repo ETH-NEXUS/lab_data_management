@@ -280,15 +280,6 @@ export const createInventoryStockTableColumns = (
       meta: identityMeta,
     },
     {
-      id: 'orderNumber',
-      accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'orderNumber', t),
-      header: t('inventory.stock_table.columns.order_number'),
-      enableSorting: true,
-      enableColumnFilter: true,
-      size: 150,
-      meta: identityMeta,
-    },
-    {
       id: 'lifetimeDays',
       accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'lifetimeDays', t),
       header: t('inventory.stock_table.columns.lifetime_days'),

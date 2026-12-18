@@ -237,12 +237,6 @@ export const getInventoryStockTableSortValue = (
     return toLabel(stock.material.serial_number, t('inventory.stock_table.values.none'))
   }
 
-  // Accepted data example: `{ order_number: 'PO-2026-0113' }`
-  // Returned data example: `'PO-2026-0113'`
-  if (columnId === 'orderNumber') {
-    return toLabel(stock.material.order_number, t('inventory.stock_table.values.none'))
-  }
-
   // Accepted data example: `{ lifetime_days: 365 }`
   // Returned data example: `'365'`
   if (columnId === 'lifetimeDays') {
