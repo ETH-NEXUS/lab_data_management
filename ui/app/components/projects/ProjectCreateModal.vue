@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import BaseButton from '~/components/common/BaseButton.vue'
 import BaseField from '~/components/common/BaseField.vue'
 import WavesModalWrapper from '~/components/common/WavesModalWrapper.vue'
-import { useHarvestStore } from '~/stores/harvest'
+import { useKimaiStore } from '~/stores/kimai'
 import { useProjectStore } from '~/stores/projects'
 import type { CreateProjectPayload, Project } from '~/types/projects'
 import { getErrorMessage } from '~/utils/errors'
@@ -19,18 +19,18 @@ const emit = defineEmits<{
 
 const toast = useToast()
 const { t } = useI18n()
-const harvestStore = useHarvestStore()
+const kimaiStore = useKimaiStore()
 const projectStore = useProjectStore()
 
 const useCustomName = ref(false)
 const customProjectName = ref('')
-const selectedHarvestProjectId = ref<number | null>(null)
+const selectedKimaiProjectId = ref<number | null>(null)
 
 /**
- * Loads Harvest projects when the modal opens and resets local modal state.
+ * Loads Kimai projects when the modal opens and resets local modal state.
  *
  * Local state example after opening:
- * - `{ useCustomName: false, customProjectName: '', selectedHarvestProjectId: null }`
+ * - `{ useCustomName: false, customProjectName: '', selectedKimaiProjectId: null }`
  */
 watch(
   () => props.open,
@@ -39,43 +39,43 @@ watch(
 
     useCustomName.value = false
     customProjectName.value = ''
-    selectedHarvestProjectId.value = null
+    selectedKimaiProjectId.value = null
 
     try {
-      await harvestStore.initialize()
+      await kimaiStore.initialize()
     } catch {
-      // Keep modal usable with manual name even when Harvest loading fails.
+      // Keep modal usable with manual name even when Kimai loading fails.
     }
   },
   { immediate: true },
 )
 
-const hasHarvestProjects = computed(() => harvestStore.harvestProjects.length > 0)
+const hasKimaiProjects = computed(() => kimaiStore.kimaiProjects.length > 0)
 
-const selectedHarvestProject = computed(
-  () => harvestStore.harvestProjects.find((project) => project.id === selectedHarvestProjectId.value) ?? null,
+const selectedKimaiProject = computed(
+  () => kimaiStore.kimaiProjects.find((project) => project.id === selectedKimaiProjectId.value) ?? null,
 )
 
 /**
  * Keeps native select value in sync with numeric project id state.
  *
  * Data examples:
- * - state `{ selectedHarvestProjectId: 8 }` => select model `'8'`
- * - select model `''` => state `{ selectedHarvestProjectId: null }`
+ * - state `{ selectedKimaiProjectId: 8 }` => select model `'8'`
+ * - select model `''` => state `{ selectedKimaiProjectId: null }`
  */
-const selectedHarvestProjectIdText = computed({
+const selectedKimaiProjectIdText = computed({
   get: (): string => {
-    if (selectedHarvestProjectId.value === null) return ''
-    return String(selectedHarvestProjectId.value)
+    if (selectedKimaiProjectId.value === null) return ''
+    return String(selectedKimaiProjectId.value)
   },
   set: (value: string) => {
     if (value.trim() === '') {
-      selectedHarvestProjectId.value = null
+      selectedKimaiProjectId.value = null
       return
     }
 
     const parsedValue = Number(value)
-    selectedHarvestProjectId.value = Number.isNaN(parsedValue) ? null : parsedValue
+    selectedKimaiProjectId.value = Number.isNaN(parsedValue) ? null : parsedValue
   },
 })
 
@@ -83,16 +83,16 @@ const selectedHarvestProjectIdText = computed({
  * Decides which project name should be sent to the backend.
  *
  * Output examples:
- * - `'Screening 2026'` (picked from Harvest)
+ * - `'Screening 2026'` (picked from Kimai)
  * - `'My custom project'` (typed manually)
  * - `''` (invalid, save disabled)
  */
 const resolvedProjectName = computed(() => {
-  if (useCustomName.value || !hasHarvestProjects.value) {
+  if (useCustomName.value || !hasKimaiProjects.value) {
     return customProjectName.value.trim()
   }
 
-  return selectedHarvestProject.value?.name?.trim() ?? ''
+  return selectedKimaiProject.value?.name?.trim() ?? ''
 })
 
 const canSave = computed(() => resolvedProjectName.value.length > 0 && !projectStore.isCreatingProject)
@@ -104,35 +104,35 @@ const customNameInputClassName =
 
 /**
  * Creates payload that mirrors the old behavior:
- * - custom name => no Harvest relation
- * - Harvest selection => set harvest_id + harvest_notes
+ * - custom name => no Kimai relation
+ * - Kimai selection => set kimai_id + kimai_notes
  *
  * Payload examples:
- * - `{ name: 'Manual', harvest_id: null, harvest_notes: null }`
- * - `{ name: 'H-Project', harvest_id: 7, harvest_notes: 'Harvest notes' }`
+ * - `{ name: 'Manual', kimai_id: null, kimai_notes: null }`
+ * - `{ name: 'H-Project', kimai_id: 7, kimai_notes: 'Kimai comment' }`
  */
 const buildCreatePayload = (): CreateProjectPayload => {
-  if (useCustomName.value || !hasHarvestProjects.value) {
+  if (useCustomName.value || !hasKimaiProjects.value) {
     return {
       name: resolvedProjectName.value,
-      harvest_id: null,
-      harvest_notes: null,
+      kimai_id: null,
+      kimai_notes: null,
     }
   }
 
   return {
     name: resolvedProjectName.value,
-    harvest_id: selectedHarvestProject.value?.id ?? null,
-    harvest_notes: selectedHarvestProject.value?.notes ?? null,
+    kimai_id: selectedKimaiProject.value?.id ?? null,
+    kimai_notes: selectedKimaiProject.value?.comment ?? null,
   }
 }
 
-const refreshHarvestProjects = async () => {
+const refreshKimaiProjects = async () => {
   try {
-    await harvestStore.getHarvestProjects()
+    await kimaiStore.getKimaiProjects()
   } catch (err: unknown) {
     toast.add({
-      title: t('projects.create_modal.harvest_refresh_failed'),
+      title: t('projects.create_modal.kimai_refresh_failed'),
       description: getErrorMessage(err),
       color: 'error',
       duration: 4000,
@@ -179,9 +179,9 @@ const save = async () => {
   >
     <template #body>
       <div class="space-y-3">
-        <div v-if="!useCustomName && hasHarvestProjects" class="space-y-2">
+        <div v-if="!useCustomName && hasKimaiProjects" class="space-y-2">
           <label class="mb-1 block pl-4 text-sm font-medium">
-            {{ t('projects.create_modal.source_harvest_label') }}
+            {{ t('projects.create_modal.source_kimai_label') }}
           </label>
           <div class="relative w-full rounded-full bg-white">
             <span class="pointer-events-none absolute top-1/2 right-0 mr-5 -translate-y-1/2 text-slate-500">
@@ -190,11 +190,11 @@ const save = async () => {
               </svg>
             </span>
             <select
-              v-model="selectedHarvestProjectIdText"
+              v-model="selectedKimaiProjectIdText"
               class="relative w-full cursor-pointer appearance-none rounded-full border border-slate-300 bg-transparent px-4 py-3 pr-14 text-slate-600 ring-offset-0 transition outline-none focus:ring-2 focus:ring-blue-300"
             >
-              <option value="">{{ t('projects.create_modal.harvest_placeholder') }}</option>
-              <option v-for="project in harvestStore.harvestProjects" :key="project.id" :value="String(project.id)">
+              <option value="">{{ t('projects.create_modal.kimai_placeholder') }}</option>
+              <option v-for="project in kimaiStore.kimaiProjects" :key="project.id" :value="String(project.id)">
                 {{ project.name }}
               </option>
             </select>
@@ -203,14 +203,14 @@ const save = async () => {
           <button
             type="button"
             class="mt-1 inline-block cursor-pointer text-sm font-medium text-blue-700 transition hover:text-blue-600 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-            :disabled="harvestStore.isLoading"
-            @click="refreshHarvestProjects"
+            :disabled="kimaiStore.isLoading"
+            @click="refreshKimaiProjects"
           >
-            {{ t('projects.create_modal.refresh_harvest') }}
+            {{ t('projects.create_modal.refresh_kimai') }}
           </button>
         </div>
 
-        <div v-if="useCustomName || !hasHarvestProjects" class="space-y-2">
+        <div v-if="useCustomName || !hasKimaiProjects" class="space-y-2">
           <BaseField
             v-model="customProjectName"
             field-class="mb-6"
@@ -221,12 +221,10 @@ const save = async () => {
           />
         </div>
 
-        <div v-if="hasHarvestProjects">
+        <div v-if="hasKimaiProjects">
           <BaseButton
             :label="
-              useCustomName
-                ? t('projects.create_modal.toggle_use_harvest')
-                : t('projects.create_modal.toggle_use_custom')
+              useCustomName ? t('projects.create_modal.toggle_use_kimai') : t('projects.create_modal.toggle_use_custom')
             "
             :on-click="
               () => {

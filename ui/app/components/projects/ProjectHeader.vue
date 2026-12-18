@@ -20,7 +20,7 @@ const title = computed(() => t('projects.header.title', { name: props.project.na
     <h1 class="text-center text-4xl font-semibold text-blue-700">{{ title }}</h1>
 
     <UButton
-      v-if="!props.project.harvest_id"
+      v-if="!props.project.kimai_id"
       size="xs"
       variant="ghost"
       icon="i-heroicons-pencil-square"

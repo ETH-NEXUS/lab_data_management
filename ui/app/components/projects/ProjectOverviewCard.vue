@@ -6,16 +6,16 @@ const props = defineProps<{
   project: Project
   experimentsCount: number
   createdAtLabel: string
-  harvestLoading?: boolean
+  kimaiLoading?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'edit-description' | 'update-harvest'): void
+  (e: 'edit-description' | 'update-kimai'): void
 }>()
 
 const { t } = useI18n()
 
-const onUpdateHarvest = () => emit('update-harvest')
+const onUpdateKimai = () => emit('update-kimai')
 </script>
 
 <template>
@@ -41,10 +41,10 @@ const onUpdateHarvest = () => emit('update-harvest')
         />
       </div>
 
-      <div v-if="props.project.harvest_notes" class="max-w-[600px] break-words">
-        <p class="text-sm font-semibold text-slate-700">{{ t('projects.overview.harvest_notes') }}</p>
+      <div v-if="props.project.kimai_notes" class="max-w-[600px] break-words">
+        <p class="text-sm font-semibold text-slate-700">{{ t('projects.overview.kimai_notes') }}</p>
         <p class="text-sm text-slate-600">
-          {{ props.project.harvest_notes }}
+          {{ props.project.kimai_notes }}
         </p>
       </div>
 
@@ -63,13 +63,13 @@ const onUpdateHarvest = () => emit('update-harvest')
       </div>
 
       <BaseButton
-        v-if="props.project.harvest_id"
-        :label="t('projects.overview.update_harvest')"
-        :on-click="onUpdateHarvest"
+        v-if="props.project.kimai_id"
+        :label="t('projects.overview.update_kimai')"
+        :on-click="onUpdateKimai"
         variant="primary"
         size="sm"
         width="auto"
-        :loading="props.harvestLoading"
+        :loading="props.kimaiLoading"
       />
     </div>
   </UCard>
