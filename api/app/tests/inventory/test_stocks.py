@@ -388,8 +388,8 @@ class InventoryStockMultiSectorTests(APITestCase):
         self.assertEqual(response.data[0]["order_date"][:10], "2026-07-06")
 
     def test_recent_project_usages_endpoint_returns_only_the_latest_five_usages(self):
-        self.project.harvest_id = 42
-        self.project.save(update_fields=["harvest_id"])
+        self.project.kimai_id = 42
+        self.project.save(update_fields=["kimai_id"])
         stock = InventoryStock.objects.create(
             material=self.material,
             sector=self.primary_sector,
@@ -408,9 +408,9 @@ class InventoryStockMultiSectorTests(APITestCase):
             usage.used_at = timezone.now() - timedelta(days=day)
             usage.save(update_fields=["used_at"])
 
-        non_harvest_project = Project.objects.create(name="Non-Harvest project")
+        non_kimai_project = Project.objects.create(name="Non-Kimai project")
         MaterialUsage.objects.create(
-            project=non_harvest_project,
+            project=non_kimai_project,
             inventory_stock=stock,
             usage_unit=self.stock_unit,
             quantity_used="1",
