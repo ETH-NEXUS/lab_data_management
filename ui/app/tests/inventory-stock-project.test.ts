@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { getInventoryStockTableSortValue } from '~/components/inventory/stock-table/inventory-stock-table.values'
+import type { ColumnDef } from '@tanstack/vue-table'
+import { createInventoryStockProjectColumn } from '~/components/inventory/stock-table/inventory-stock-table.project-column'
+import type { TableRow } from '~/components/tables/base-data-table.utils'
 import type { InventoryStockListItem } from '~/types/inventory'
-import { getStockProjectName } from '~/utils/inventoryStockProject'
+import { getStockProjectName, parseProjectIdText, toProjectIdText } from '~/utils/inventoryStockProject'
 
 const t = (key: string): string => key
 
@@ -21,16 +23,52 @@ describe('getStockProjectName', () => {
   })
 })
 
-describe('stock table project column', () => {
-  it('shows the project name', () => {
-    const stock = { id: 14, project: { id: 4, name: 'Aceto' } } as InventoryStockListItem
+describe('createInventoryStockProjectColumn', () => {
+  const column = createInventoryStockProjectColumn(t) as ColumnDef<TableRow, unknown> & {
+    accessorFn: (row: TableRow, index: number) => unknown
+  }
 
-    expect(getInventoryStockTableSortValue(stock, 'project', t)).toBe('Aceto')
+  it('uses the id the backend sorts the project name by', () => {
+    expect(column.id).toBe('project')
   })
 
-  it('shows the placeholder for a stock entry without a project', () => {
+  it('gives the project name as the value of a row', () => {
+    const stock = { id: 14, project: { id: 4, name: 'Aceto' } } as InventoryStockListItem
+
+    expect(column.accessorFn(stock as unknown as TableRow, 0)).toBe('Aceto')
+  })
+
+  it('gives no value for a stock entry without a project, and keeps such rows last', () => {
     const stock = { id: 14, project: null } as InventoryStockListItem
 
-    expect(getInventoryStockTableSortValue(stock, 'project', t)).toBe('inventory.stock_table.values.none')
+    expect(column.accessorFn(stock as unknown as TableRow, 0)).toBeUndefined()
+    expect(column.sortUndefined).toBe('last')
+  })
+})
+
+describe('parseProjectIdText', () => {
+  it('reads the id of the chosen project', () => {
+    expect(parseProjectIdText('4')).toBe(4)
+  })
+
+  it('returns null for the "No project" option', () => {
+    expect(parseProjectIdText('')).toBeNull()
+  })
+
+  it('returns null for text that is not a project id', () => {
+    expect(parseProjectIdText('abc')).toBeNull()
+    expect(parseProjectIdText('0')).toBeNull()
+    expect(parseProjectIdText('4.5')).toBeNull()
+  })
+})
+
+describe('toProjectIdText', () => {
+  it('gives the select value of a project', () => {
+    expect(toProjectIdText({ id: 4 })).toBe('4')
+  })
+
+  it('gives the "No project" option without a project', () => {
+    expect(toProjectIdText(null)).toBe('')
+    expect(toProjectIdText(undefined)).toBe('')
   })
 })

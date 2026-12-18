@@ -2,6 +2,7 @@ import { h } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import type { TableRow } from '~/components/tables/base-data-table.utils'
 import type { InventoryStockListItem } from '~/types/inventory'
+import { createInventoryStockProjectColumn } from './inventory-stock-table.project-column'
 import { getInventoryStockTableSortValue, getStatusLabel, type TranslateFn } from './inventory-stock-table.values'
 
 const getStock = (row: TableRow): InventoryStockListItem => {
@@ -146,16 +147,7 @@ export const createInventoryStockTableColumns = (
       enableColumnFilter: true,
       size: 150,
     },
-    // The project of the stock entry itself (not of its order). The server sorts it
-    // with the entries without a project last.
-    {
-      id: 'project',
-      accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'project', t),
-      header: t('inventory.stock_table.columns.project'),
-      enableSorting: true,
-      enableColumnFilter: true,
-      size: 170,
-    },
+    createInventoryStockProjectColumn(t),
     {
       id: 'deviceType',
       accessorFn: (row) => getInventoryStockTableSortValue(getStock(row), 'deviceType', t),
