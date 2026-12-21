@@ -505,10 +505,12 @@ class InventoryStockAdmin(
         "expiry_date",
         "project",
         "source_order_number",
+        "checked_after_import",
         "updated_at",
     )
     list_display_links = ("record_number", "material")
     list_filter = (
+        "checked_after_import",
         "sector__room",
         "project",
         "material__item_type",
@@ -540,7 +542,7 @@ class InventoryStockAdmin(
         "quantity_in_base_units_display",
         "minimum_quantity_in_base_units_display",
     )
-    list_editable = ("quantity", "minimum_quantity")
+    list_editable = ("quantity", "minimum_quantity", "checked_after_import")
     list_per_page = 100
     date_hierarchy = "updated_at"
 
@@ -584,6 +586,7 @@ class InventoryStockAdmin(
                 "fields": (
                     "project",
                     "notes",
+                    "checked_after_import",
                     "created_at",
                     "updated_at",
                 )

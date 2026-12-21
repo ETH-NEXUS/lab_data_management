@@ -19,8 +19,28 @@ bulk_seed_named_values = seed_data_module.bulk_seed_named_values
 load_json_file = seed_data_module.load_json_file
 
 
+def seed_table_if_empty(model_class, values):
+    """
+    Seed one lookup table, but only while it has no rows at all.
+    Returns number of newly created records.
+
+    This command runs on every start of the API container (see entrypoint.sh).
+    Without this check, every value a user deleted in the admin would be
+    created again on the next restart.
+
+    Example:
+    - seed_table_if_empty(UnitOfMeasure, ["piece", "box"]) on an empty table -> 2
+    - the same call on a table that already has rows -> 0
+    """
+    if model_class.objects.exists():
+        logger.info(f"Skipped seeding {model_class.__name__}: the table already has rows.")
+        return 0
+
+    return bulk_seed_named_values(model_class, values)
+
+
 class Command(BaseCommand):
-    help = "Seed static inventory lookup values from a JSON file."
+    help = "Seed static inventory lookup values from a JSON file. Tables that already have rows are left unchanged."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -46,25 +66,25 @@ class Command(BaseCommand):
         logger.info(f"Loading static inventory seed data from: {file_path}")
         data = load_json_file(file_path)
 
-        created_manufacturers = bulk_seed_named_values(
+        created_manufacturers = seed_table_if_empty(
             Manufacturer, data.get("manufacturers", [])
         )
-        created_brands = bulk_seed_named_values(
+        created_brands = seed_table_if_empty(
             Brand, data.get("brands", [])
         )
-        created_vendors = bulk_seed_named_values(
+        created_vendors = seed_table_if_empty(
             Vendor, data.get("vendors", [])
         )
-        created_device_types = bulk_seed_named_values(
+        created_device_types = seed_table_if_empty(
             DeviceType, data.get("device_types", [])
         )
-        created_item_types = bulk_seed_named_values(
+        created_item_types = seed_table_if_empty(
             ItemType, data.get("item_types", [])
         )
-        created_attributes = bulk_seed_named_values(
+        created_attributes = seed_table_if_empty(
             MaterialAttribute, data.get("material_attributes", [])
         )
-        created_units = bulk_seed_named_values(
+        created_units = seed_table_if_empty(
             UnitOfMeasure, data.get("units_of_measure", [])
         )
 

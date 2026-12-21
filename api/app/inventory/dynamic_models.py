@@ -228,6 +228,13 @@ class InventoryStock(models.Model):
         help_text="Optional project this stock entry is kept for.",
     )
 
+    # Set by hand in the admin: the lab manager ticks it after looking through
+    # an entry that came from the Excel import.
+    checked_after_import = models.BooleanField(
+        default=False,
+        help_text="Tick this once the entry was checked by hand after the import.",
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         help_text="When this stock entry was created in the system.",

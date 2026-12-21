@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from inventory.material_initial_unit import create_material_with_initial_unit
 from inventory.static_models import (
     Manufacturer,
     Brand,
@@ -263,6 +264,15 @@ class MaterialMasterDetailSerializer(serializers.ModelSerializer):
     )
 
     units = MaterialUnitSummarySerializer(read_only=True, many=True)
+    # Only for creating a material: the unit of measure of its first unit.
+    # Example request: {"product_name": "Filter tips 200ul", "item_type_id": 3, "initial_unit_id": 5}
+    initial_unit_id = serializers.PrimaryKeyRelatedField(
+        queryset=UnitOfMeasure.objects.all(),
+        write_only=True,
+        required=False,
+        # A form that sends every field sends `null` when no unit was chosen.
+        allow_null=True,
+    )
 
     capacity_display = serializers.SerializerMethodField()
     label = serializers.SerializerMethodField()
@@ -300,9 +310,16 @@ class MaterialMasterDetailSerializer(serializers.ModelSerializer):
             "serial_number",
             "is_active",
             "units",
+            "initial_unit_id",
         )
 
     def validate(self, attrs):
+        # Units of an existing material are managed as material units, not through this field.
+        if self.instance is not None and "initial_unit_id" in attrs:
+            raise serializers.ValidationError({
+                "initial_unit_id": "The first unit can only be set when a material is created.",
+            })
+
         item_type = attrs.get("item_type", getattr(self.instance, "item_type", None))
         storage_temperature = attrs.get(
             "storage_temperature",
@@ -318,6 +335,16 @@ class MaterialMasterDetailSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+    def create(self, validated_data):
+        # "initial_unit_id" is not a field of the material itself, so it is taken out first.
+        initial_unit = validated_data.pop("initial_unit_id", None)
+
+        if initial_unit is None:
+            return super().create(validated_data)
+
+        attributes = validated_data.pop("attributes", [])
+        return create_material_with_initial_unit(validated_data, attributes, initial_unit)
 
     def get_capacity_display(self, obj):
         if obj.capacity_value is None and not obj.capacity_unit:
