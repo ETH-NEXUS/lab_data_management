@@ -781,7 +781,6 @@
         "yes": "Yes",
         "no": "No",
         "none": "—",
-        "no_notes": "No notes",
         "unknown_location": "Unknown location",
         "view_document": "View"
       }
@@ -847,7 +846,6 @@
       },
       "values": {
         "none": "—",
-        "no_notes": "No notes",
         "no_attributes": "No attributes",
         "no_usage": "No usage entries found.",
         "no_linked_items": "No linked experiments or projects.",

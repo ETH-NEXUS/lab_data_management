@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import InventoryAddItemLinkedOrder from './InventoryAddItemLinkedOrder.vue'
+import InventoryAddItemMaterialField from './InventoryAddItemMaterialField.vue'
+import InventoryAddItemNewMaterialPanel from './InventoryAddItemNewMaterialPanel.vue'
 import InventoryAddItemValidationSection from './InventoryAddItemValidationSection.vue'
 import InventoryStockProjectSelect from '~/components/inventory/stock-project/InventoryStockProjectSelect.vue'
 import { useInventoryAddItemForm } from './useInventoryAddItemForm'
+import { useInventoryAddItemNewMaterial } from './useInventoryAddItemNewMaterial'
 
 type Props = {
   open: boolean
@@ -86,6 +89,43 @@ const itemTypeOptions = computed<Array<{ id: number; label: string }>>(() => {
 })
 
 const hasSelectedItemType = computed<boolean>(() => selectedItemTypeId.value > 0)
+
+// Name of the item type chosen in step 1, e.g. 'tip box'. '' = none chosen.
+const selectedItemTypeName = computed<string>(() => {
+  const itemTypes = lookupsQuery.data.value?.itemTypes ?? []
+  const selectedItemType = itemTypes.find((itemType) => itemType.id === selectedItemTypeId.value)
+  return selectedItemType?.name ?? ''
+})
+
+// All units of measure, for the first unit of a new material, e.g. `[{ id: 5, label: 'Box' }]`.
+const unitOfMeasureOptions = computed<Array<{ id: number; label: string }>>(() => {
+  const units = lookupsQuery.data.value?.units ?? []
+  return units.map((unit) => ({
+    id: unit.id,
+    label: unit.label || unit.name || `Unit #${unit.id}`,
+  }))
+})
+
+// Creating a material that is not in the list yet. Once created it is selected in the form.
+const {
+  isPanelOpen: isNewMaterialPanelOpen,
+  draft: newMaterialDraft,
+  isReagent: isNewMaterialReagent,
+  validationMessages: newMaterialValidationMessages,
+  isCreating: isCreatingNewMaterial,
+  isCreateDisabled: isCreateNewMaterialDisabled,
+  openPanel: openNewMaterialPanel,
+  closePanel: closeNewMaterialPanel,
+  createMaterial: createNewMaterial,
+} = useInventoryAddItemNewMaterial({
+  open: openRef,
+  itemTypeId: selectedItemTypeId,
+  itemTypeName: selectedItemTypeName,
+  selectedMaterialId,
+  onCreated: (materialId) => {
+    formState.value.materialId = String(materialId)
+  },
+})
 const hasSelectedMaterial = computed<boolean>(() => selectedMaterialId.value > 0)
 const hasSelectedRoom = computed<boolean>(() => selectedRoomId.value > 0)
 
@@ -202,34 +242,26 @@ const onSafetyDataSheetChange = (event: Event): void => {
           <p class="text-xs text-slate-500">Step 3. Complete the remaining stock details for the selected material.</p>
 
           <div class="grid gap-4 sm:grid-cols-2">
-            <div class="space-y-1">
-              <label class="block text-sm font-medium text-slate-700">Material *</label>
-              <select
-                v-model="formState.materialId"
-                class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-                :disabled="materialsQuery.isPending.value || !hasSelectedItemType"
-              >
-                <option value="">
-                  {{
-                    !hasSelectedItemType
-                      ? 'Select item type first'
-                      : materialsQuery.isPending.value
-                        ? 'Loading materials...'
-                        : materialsErrorMessage
-                          ? 'Failed to load materials'
-                          : filteredMaterials.length > 0
-                            ? 'Select material'
-                            : 'No materials available'
-                  }}
-                </option>
-                <option v-for="material in filteredMaterials" :key="material.id" :value="String(material.id)">
-                  {{ material.label || material.product_name || `Material #${material.id}` }}
-                </option>
-              </select>
-              <p v-if="materialsErrorMessage" class="text-xs text-red-600">
-                {{ materialsErrorMessage }}
-              </p>
-            </div>
+            <InventoryAddItemMaterialField
+              v-model="formState.materialId"
+              :materials="filteredMaterials"
+              :is-item-type-selected="hasSelectedItemType"
+              :is-loading="materialsQuery.isPending.value"
+              :error-message="materialsErrorMessage"
+              @create-material="openNewMaterialPanel"
+            />
+
+            <InventoryAddItemNewMaterialPanel
+              v-if="isNewMaterialPanelOpen"
+              v-model:draft="newMaterialDraft"
+              :unit-options="unitOfMeasureOptions"
+              :is-reagent="isNewMaterialReagent"
+              :validation-messages="newMaterialValidationMessages"
+              :is-creating="isCreatingNewMaterial"
+              :is-create-disabled="isCreateNewMaterialDisabled"
+              @create="createNewMaterial"
+              @cancel="closeNewMaterialPanel"
+            />
 
             <div class="space-y-1">
               <label class="block text-sm font-medium text-slate-700">Room *</label>
