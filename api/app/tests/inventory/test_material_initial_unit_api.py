@@ -117,3 +117,17 @@ class MaterialInitialUnitApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["initial_unit_id"], [UPDATE_MESSAGE])
         self.assertEqual(MaterialUnit.objects.count(), 0)
+
+    def test_empty_first_unit_is_accepted_on_an_existing_material(self):
+        material = MaterialMaster.objects.create(product_name="Filter tips 200ul", item_type=self.item_type)
+
+        response = self.client.patch(
+            reverse("inventory-material-detail", args=[material.id]),
+            {"product_name": "Filter tips 300ul", "initial_unit_id": None},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        material.refresh_from_db()
+        self.assertEqual(material.product_name, "Filter tips 300ul")
+        self.assertEqual(MaterialUnit.objects.count(), 0)

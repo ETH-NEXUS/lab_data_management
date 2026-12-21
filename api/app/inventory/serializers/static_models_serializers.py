@@ -316,9 +316,14 @@ class MaterialMasterDetailSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         # Units of an existing material are managed as material units, not through this field.
         if self.instance is not None and "initial_unit_id" in attrs:
-            raise serializers.ValidationError({
-                "initial_unit_id": "The first unit can only be set when a material is created.",
-            })
+            # Taken out in both cases: it is not a field of the material, so it must not reach the update.
+            initial_unit = attrs.pop("initial_unit_id")
+
+            # An empty value (a form that sends every field) means "no unit chosen" and is fine.
+            if initial_unit is not None:
+                raise serializers.ValidationError({
+                    "initial_unit_id": "The first unit can only be set when a material is created.",
+                })
 
         item_type = attrs.get("item_type", getattr(self.instance, "item_type", None))
         storage_temperature = attrs.get(
