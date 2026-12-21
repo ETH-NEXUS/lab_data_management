@@ -15,6 +15,7 @@ import { useInventoryOrderFromStock } from '~/components/inventory/stock-details
 import { useInventoryStockPageQuery } from '~/composables/inventory/useInventoryStockPageQuery'
 import { useInventoryStockQuery } from '~/composables/inventory/useInventoryStockQuery'
 import { useInventoryStockTablePreferenceStore } from '~/stores/inventory/InventoryStockTablePreferenceStore'
+import { useInventoryStockTableSessionStore } from '~/stores/inventory/InventoryStockTableSessionStore'
 import type { InventoryStockListItem, InventoryStockPreset } from '~/types/inventory'
 
 type Props = {
@@ -30,23 +31,38 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const stockTablePreferenceStore = useInventoryStockTablePreferenceStore()
+// Opening a stock item builds this page again. Sorting and page number are kept in this
+// store, per list, so they are still there afterwards.
+const stockTableSessionStore = useInventoryStockTableSessionStore()
 
 const selectedStockId = ref<number | null>(props.initialStockId ?? null)
-const paginationState = ref<PaginationState>({
-  pageIndex: 0,
-  pageSize: 50,
-})
-
 const effectivePreset = computed<InventoryStockPreset>(() => {
   return props.preset ?? stockTablePreferenceStore.presetState
 })
+const paginationState = ref<PaginationState>({
+  pageIndex: stockTableSessionStore.getPageIndex(effectivePreset.value),
+  pageSize: 50,
+})
+
+// The sorting the user last picked in this list, or the default sorting of the list.
+const getStartSortingForPreset = (preset: InventoryStockPreset): SortingState => {
+  return stockTableSessionStore.getSorting(preset) ?? getDefaultSortingForPreset(preset)
+}
+
+const setPageIndex = (pageIndex: number): void => {
+  paginationState.value = {
+    ...paginationState.value,
+    pageIndex,
+  }
+  stockTableSessionStore.setPageIndex(effectivePreset.value, pageIndex)
+}
 // Called here, before the first request, so a search text typed in another list
 // is already cleared when the stocks of this list are loaded.
 stockTablePreferenceStore.resetFiltersForPreset(effectivePreset.value)
 // Every list starts sorted by the property it is filtered by. It is set here, before the first
 // request, so the list is not loaded twice. When it is empty the request has no `ordering`
 // parameter and the backend uses its own default (newest first).
-const sortingState = ref<SortingState>(getDefaultSortingForPreset(effectivePreset.value))
+const sortingState = ref<SortingState>(getStartSortingForPreset(effectivePreset.value))
 const stockPageQueryParams = computed(() => {
   return {
     preset: effectivePreset.value,
@@ -191,19 +207,31 @@ const openOrderModalForSelectedStock = (): void => {
 
 const updatePaginationState = (nextPaginationState: PaginationState): void => {
   paginationState.value = nextPaginationState
+  stockTableSessionStore.setPageIndex(effectivePreset.value, nextPaginationState.pageIndex)
 }
 
 const updateSortingState = async (nextSortingState: SortingState): Promise<void> => {
   sortingState.value = nextSortingState
+  stockTableSessionStore.setSorting(effectivePreset.value, nextSortingState)
+  // A new sorting puts other rows on every page, so the list starts from its first page again.
+  setPageIndex(0)
 }
 
 const updateGlobalFilterState = async (nextGlobalFilterState: string): Promise<void> => {
-  paginationState.value = {
-    ...paginationState.value,
-    pageIndex: 0,
-  }
+  setPageIndex(0)
   await stockTablePreferenceStore.updateGlobalFilterState(nextGlobalFilterState)
 }
+
+// A remembered page can stop existing, e.g. when items were archived and the list got shorter.
+// The backend then answers with an error; going back to the first page shows the list again.
+watch(
+  () => stocksQuery.error.value,
+  (stocksError) => {
+    if (stocksError && paginationState.value.pageIndex > 0) {
+      setPageIndex(0)
+    }
+  },
+)
 
 // A filtered list shows the property it is filtered by as the second column.
 // This is only applied for display; the saved layout in the store stays as it is.
@@ -241,11 +269,6 @@ watch(
       return
     }
 
-    paginationState.value = {
-      ...paginationState.value,
-      pageIndex: 0,
-    }
-
     if (nextPreset !== stockTablePreferenceStore.presetState) {
       void stockTablePreferenceStore.updatePresetState(nextPreset)
     }
@@ -253,10 +276,17 @@ watch(
   { immediate: true },
 )
 
-// Switching to another list replaces the sorting, also one the user picked by clicking a column header.
+// Switching to another list replaces sorting and page number with the ones of that list:
+// what the user last picked there, or the default sorting and the first page.
+// This also runs when the list comes from the saved preference, which is loaded
+// a moment after this component is created.
 watch(effectivePreset, (nextPreset) => {
   stockTablePreferenceStore.resetFiltersForPreset(nextPreset)
-  sortingState.value = getDefaultSortingForPreset(nextPreset)
+  sortingState.value = getStartSortingForPreset(nextPreset)
+  paginationState.value = {
+    ...paginationState.value,
+    pageIndex: stockTableSessionStore.getPageIndex(nextPreset),
+  }
 })
 
 watch(
