@@ -266,7 +266,7 @@ export const getInventoryStockTableSortValue = (
   }
 
   if (columnId === 'notes') {
-    return toLabel(stock.notes, t('inventory.stock_table.values.no_notes'))
+    return toLabel(stock.notes, t('inventory.stock_table.values.none'))
   }
 
   return String(stock.id)

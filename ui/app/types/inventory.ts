@@ -325,6 +325,8 @@ export type CreateInventoryMaterialPayload = {
   lifetime_days?: number | null
   serial_number?: string | null
   is_active?: boolean
+  // Unit of measure for the first unit of a new material, e.g. `5`. Only accepted when creating.
+  initial_unit_id?: number
 }
 
 export type UpdateInventoryMaterialPayload = Partial<CreateInventoryMaterialPayload>
