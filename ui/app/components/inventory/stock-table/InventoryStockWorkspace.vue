@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type {
-  ColumnFiltersState,
-  ColumnOrderState,
-  PaginationState,
-  SortingState,
-  VisibilityState,
-} from '@tanstack/vue-table'
+import type { ColumnOrderState, PaginationState, SortingState, VisibilityState } from '@tanstack/vue-table'
 import InventoryOrderCreateModal from '~/components/inventory/orders/InventoryOrderCreateModal.vue'
 import InventoryStockDetailsPanel from '~/components/inventory/stock-details/InventoryStockDetailsPanel.vue'
 import InventoryStockTable from './InventoryStockTable.vue'
@@ -42,11 +36,13 @@ const paginationState = ref<PaginationState>({
   pageIndex: 0,
   pageSize: 50,
 })
-const columnFiltersState = ref<ColumnFiltersState>([])
 
 const effectivePreset = computed<InventoryStockPreset>(() => {
   return props.preset ?? stockTablePreferenceStore.presetState
 })
+// Called here, before the first request, so a search text typed in another list
+// is already cleared when the stocks of this list are loaded.
+stockTablePreferenceStore.resetFiltersForPreset(effectivePreset.value)
 // Every list starts sorted by the property it is filtered by. It is set here, before the first
 // request, so the list is not loaded twice. When it is empty the request has no `ordering`
 // parameter and the backend uses its own default (newest first).
@@ -209,10 +205,6 @@ const updateGlobalFilterState = async (nextGlobalFilterState: string): Promise<v
   await stockTablePreferenceStore.updateGlobalFilterState(nextGlobalFilterState)
 }
 
-const updateColumnFiltersState = async (filters: ColumnFiltersState): Promise<void> => {
-  columnFiltersState.value = filters
-}
-
 // A filtered list shows the property it is filtered by as the second column.
 // This is only applied for display; the saved layout in the store stays as it is.
 const displayedColumnOrderState = computed<ColumnOrderState>(() => {
@@ -263,6 +255,7 @@ watch(
 
 // Switching to another list replaces the sorting, also one the user picked by clicking a column header.
 watch(effectivePreset, (nextPreset) => {
+  stockTablePreferenceStore.resetFiltersForPreset(nextPreset)
   sortingState.value = getDefaultSortingForPreset(nextPreset)
 })
 
@@ -314,7 +307,7 @@ watch(
           :total-row-count="totalRowCount"
           :sorting-state="sortingState"
           :global-filter-state="stockTablePreferenceStore.globalFilterState"
-          :column-filters-state="columnFiltersState"
+          :column-filters-state="stockTablePreferenceStore.columnFiltersState"
           :column-order-state="displayedColumnOrderState"
           :column-visibility-state="displayedColumnVisibilityState"
           :show-archived-at-column="effectivePreset === 'archived'"
@@ -322,7 +315,7 @@ watch(
           @pagination-change="updatePaginationState"
           @sorting-change="updateSortingState"
           @global-filter-change="updateGlobalFilterState"
-          @column-filters-change="updateColumnFiltersState"
+          @column-filters-change="stockTablePreferenceStore.updateColumnFiltersState"
           @column-order-change="stockTablePreferenceStore.updateColumnOrderState"
           @column-visibility-change="updateColumnVisibilityState"
           @select-stock="openStockDetails"

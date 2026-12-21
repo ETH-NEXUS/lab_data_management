@@ -31,13 +31,17 @@ export const useInventoryStockTablePreferenceStore = defineStore('inventoryStock
     return preferenceQuery.data.value ?? null
   })
 
+  // The list the search text and the column filters were typed in. Example: `'low_stock'`.
+  const filteredPreset = ref<InventoryStockPreset | null>(null)
+
+  // The search text and the column filters are not part of the saved preference, so they
+  // are not touched here. Opening a stock item rebuilds the page and loads the preference
+  // again; resetting them at that moment would clear what the user typed.
   watch(
     () => preference.value,
     (nextPreference) => {
       presetState.value = nextPreference?.preset ?? 'all'
       sortingState.value = nextPreference?.sorting ?? []
-      globalFilterState.value = ''
-      columnFiltersState.value = nextPreference?.column_filters ?? []
       columnOrderState.value = nextPreference?.column_order ?? []
       columnVisibilityState.value = nextPreference?.column_visibility ?? {}
     },
@@ -76,7 +80,26 @@ export const useInventoryStockTablePreferenceStore = defineStore('inventoryStock
 
   const updateColumnFiltersState = async (nextColumnFiltersState: ColumnFiltersState): Promise<void> => {
     columnFiltersState.value = nextColumnFiltersState
-    await savePreference({ column_filters: nextColumnFiltersState })
+  }
+
+  /**
+   * Clears the search text and the column filters when another list is shown.
+   *
+   * They stay while the user works in one list (also when a stock item is opened),
+   * but a search typed in "All items" must not silently narrow "Expired items".
+   *
+   * Examples:
+   * - filters typed in `'all'`, called with `'all'` -> nothing changes
+   * - filters typed in `'all'`, called with `'expired'` -> search text and column filters are cleared
+   */
+  const resetFiltersForPreset = (preset: InventoryStockPreset): void => {
+    if (filteredPreset.value === preset) {
+      return
+    }
+
+    filteredPreset.value = preset
+    globalFilterState.value = ''
+    columnFiltersState.value = []
   }
 
   const updateColumnOrderState = async (nextColumnOrderState: ColumnOrderState): Promise<void> => {
@@ -103,6 +126,7 @@ export const useInventoryStockTablePreferenceStore = defineStore('inventoryStock
     updateSortingState,
     updateGlobalFilterState,
     updateColumnFiltersState,
+    resetFiltersForPreset,
     updateColumnOrderState,
     updateColumnVisibilityState,
   }

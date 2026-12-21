@@ -310,7 +310,7 @@ export const useInventoryStockDetailsPanel = (props: Readonly<InventoryStockDeta
       },
       {
         label: t('inventory.stock_drawer.fields.notes'),
-        value: stock.notes || t('inventory.stock_drawer.values.no_notes'),
+        value: stock.notes || t('inventory.stock_drawer.values.none'),
         wide: true,
       },
     ]
