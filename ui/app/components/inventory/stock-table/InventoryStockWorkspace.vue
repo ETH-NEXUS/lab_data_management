@@ -17,6 +17,7 @@ import { useInventoryStockQuery } from '~/composables/inventory/useInventoryStoc
 import { useInventoryStockTablePreferenceStore } from '~/stores/inventory/InventoryStockTablePreferenceStore'
 import { useInventoryStockTableSessionStore } from '~/stores/inventory/InventoryStockTableSessionStore'
 import type { InventoryStockListItem, InventoryStockPreset } from '~/types/inventory'
+import { isNotFoundError } from '~/utils/notFoundError'
 
 type Props = {
   preset?: InventoryStockPreset
@@ -223,11 +224,12 @@ const updateGlobalFilterState = async (nextGlobalFilterState: string): Promise<v
 }
 
 // A remembered page can stop existing, e.g. when items were archived and the list got shorter.
-// The backend then answers with an error; going back to the first page shows the list again.
+// The backend then answers with "404 Not Found"; going back to the first page shows the list again.
+// Any other error (e.g. the network is down) keeps the page, so the user is not moved silently.
 watch(
   () => stocksQuery.error.value,
   (stocksError) => {
-    if (stocksError && paginationState.value.pageIndex > 0) {
+    if (isNotFoundError(stocksError) && paginationState.value.pageIndex > 0) {
       setPageIndex(0)
     }
   },
