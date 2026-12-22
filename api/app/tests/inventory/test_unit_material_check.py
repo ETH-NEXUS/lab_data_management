@@ -9,6 +9,9 @@ from inventory.static_models import ItemType, MaterialMaster, MaterialUnit, Unit
 User = get_user_model()
 
 WRONG_MATERIAL_MESSAGE = "This unit belongs to a different material."
+# The admin pages only list the units of the chosen material, so Django itself
+# refuses any other unit before the model check runs.
+NOT_IN_LIST_MESSAGE = "Select a valid choice. That choice is not one of the available choices."
 
 
 class UnitMaterialCheckTests(TestCase):
@@ -119,7 +122,7 @@ class UnitMaterialCheckTests(TestCase):
 
         # 200 = the page is shown again with an error, nothing was saved.
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, WRONG_MATERIAL_MESSAGE)
+        self.assertContains(response, NOT_IN_LIST_MESSAGE)
         self.assertFalse(InventoryStock.objects.exists())
 
     def test_order_admin_page_saves_own_unit(self):
@@ -132,5 +135,5 @@ class UnitMaterialCheckTests(TestCase):
         response = self.post_order_add_page(self.tips_carton_unit)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, WRONG_MATERIAL_MESSAGE)
+        self.assertContains(response, NOT_IN_LIST_MESSAGE)
         self.assertFalse(Order.objects.exists())
