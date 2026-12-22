@@ -408,6 +408,13 @@ class MaterialMaster(models.Model):
         help_text="Soft flag to hide discontinued materials without deleting history.",
     )
 
+    # Set by hand in the admin: the lab manager ticks it after looking through
+    # a material that came from the Excel import.
+    checked_after_import = models.BooleanField(
+        default=False,
+        help_text="Tick this once the material was checked by hand after the import.",
+    )
+
     class Meta:
         ordering = ["product_name"]
         verbose_name = "Material master"

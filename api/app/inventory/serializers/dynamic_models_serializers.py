@@ -21,6 +21,9 @@ from inventory.history_models import InventoryChangeRecord
 from inventory.static_models import MaterialMaster, MaterialUnit
 from inventory.serializers.room_labels import build_room_label
 from inventory.serializers.shared_serializers import UserSummarySerializer
+from inventory.serializers.stock_material_change_validation import (
+    validate_material_change_keeps_usages_valid,
+)
 from inventory.serializers.unit_material_validation import validate_unit_belongs_to_material
 from inventory.serializers.static_models_serializers import (
     MaterialMasterListSerializer,
@@ -413,6 +416,7 @@ class InventoryStockDetailSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         validate_unit_belongs_to_material(attrs, self.instance, "stock_unit", "stock_unit_id")
+        validate_material_change_keeps_usages_valid(attrs, self.instance)
 
         sector_list = attrs.get("sector_ids")
         primary_sector = attrs.get("sector")

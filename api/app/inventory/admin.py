@@ -26,6 +26,7 @@ from .dynamic_models import (
 )
 from .history_models import InventoryChangeRecord
 from .admin_material_unit_choices import MaterialUnitChoicesInlineMixin
+from .admin_material_unit_form_choices import MaterialUnitChoicesFormMixin
 from .admin_read_only import ReadOnlyAdminMixin
 from .admin_record_number import (
     RecordNumberAdminMixin,
@@ -262,10 +263,12 @@ class MaterialMasterAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
         "capacity_display",
         "attribute_list",
         "is_active",
+        "checked_after_import",
         "stock_entry_count",
     )
     list_filter = (
         "is_active",
+        "checked_after_import",
         "item_type",
         "device_type",
         "brand",
@@ -302,6 +305,7 @@ class MaterialMasterAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
         "total_stock_base_units",
         "unit_summary",
     )
+    list_editable = ("checked_after_import",)
     list_per_page = 50
     actions = (mark_materials_active, mark_materials_inactive)
     inlines = (MaterialUnitInline, InventoryStockInline, OrderInline)
@@ -320,6 +324,7 @@ class MaterialMasterAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
                     "device_type",
                     "attributes",
                     "is_active",
+                    "checked_after_import",
                 )
             },
         ),
@@ -489,8 +494,12 @@ class SectorAdmin(admin.ModelAdmin):
 
 @admin.register(InventoryStock)
 class InventoryStockAdmin(
-    RecordNumberAdminMixin, SourceOrderNumberAdminMixin, admin.ModelAdmin
+    MaterialUnitChoicesFormMixin,
+    RecordNumberAdminMixin,
+    SourceOrderNumberAdminMixin,
+    admin.ModelAdmin,
 ):
+    material_unit_field_names = ("stock_unit",)
     list_display = (
         "record_number",
         "material",
@@ -620,7 +629,8 @@ class InventoryStockAdmin(
 # =========================================================
 
 @admin.register(Order)
-class OrderAdmin(RecordNumberAdminMixin, admin.ModelAdmin):
+class OrderAdmin(MaterialUnitChoicesFormMixin, RecordNumberAdminMixin, admin.ModelAdmin):
+    material_unit_field_names = ("order_unit",)
     list_display = (
         "record_number",
         "material",
